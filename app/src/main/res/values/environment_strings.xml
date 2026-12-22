@@ -1,0 +1,41 @@
+<resources>
+    <string name="environment_title">환경 측정</string>
+    <string name="environment_step">%1$d/%2$d · %3$s</string>
+    <string name="environment_quiet">조용한 상태</string>
+    <string name="environment_quiet_instructions">휴대폰을 실제 취침 위치에 두고 선풍기나 공조기를 끈 상태에서 10초 동안 주변 소리를 측정합니다.</string>
+    <string name="environment_equipment">선풍기·공조기 작동 상태</string>
+    <string name="environment_equipment_instructions">평소 취침 중 사용하는 기기를 켜고 10초 동안 측정합니다. 사용하는 기기가 없으면 건너뛰세요.</string>
+    <string name="environment_bedtime">최종 취침 상태</string>
+    <string name="environment_bedtime_instructions">창문과 문을 비롯해 실제 취침 때와 같은 상태로 맞춘 뒤 10초 동안 측정합니다.</string>
+    <string name="environment_measure">10초 측정 시작</string>
+    <string name="environment_measuring">주변 소리 측정 중</string>
+    <string name="environment_stage_done">측정이 끝났습니다.</string>
+    <string name="environment_next">다음 단계</string>
+    <string name="environment_finish">측정 마치기</string>
+    <string name="environment_retry">다시 측정</string>
+    <string name="environment_cancel">측정 취소</string>
+    <string name="environment_skip">건너뛰기</string>
+    <string name="environment_check_input">마이크 입력 확인</string>
+    <string name="environment_clap_now">3초 안에 가볍게 손뼉을 쳐 보세요. 이 소리는 환경 측정에 포함되지 않습니다.</string>
+    <string name="environment_input_peak">입력 확인 중 최대 음량: %1$.1f dBFS. 환경 측정에는 포함하지 않습니다.</string>
+    <string name="environment_no_input">마이크 신호가 감지되지 않았습니다. 마이크가 가려져 있거나 음소거되어 있지 않은지 확인하고 다시 측정하세요.</string>
+    <string name="environment_input_error">마이크를 읽지 못했습니다. 권한과 다른 앱의 마이크 사용 여부를 확인하고 다시 측정하세요.</string>
+    <string name="environment_finished">환경 측정을 마쳤습니다.</string>
+    <plurals name="environment_measured_count">
+        <item quantity="other">%d개 단계 측정 완료</item>
+    </plurals>
+    <string name="environment_back">세션 화면으로 돌아가기</string>
+    <string name="environment_stage_stats">중앙값 %1$.1f dBFS · P90 %2$.1f dBFS</string>
+    <string name="environment_thresholds">감지 시작 %1$.1f dBFS · 감지 종료 %2$.1f dBFS</string>
+    <string name="environment_clipping">마이크 입력이 포화됐습니다. 큰 소리에서 휴대폰을 멀리 두고 다시 측정하세요.</string>
+    <string name="environment_unstable">음량 변화가 너무 큽니다. 일시적인 소리가 멈춘 뒤 다시 측정하세요.</string>
+    <string name="environment_threshold_too_high">감지 시작 기준이 0 dBFS 이상입니다. 주변 소음을 줄이거나 휴대폰 위치를 조정한 뒤 다시 측정하세요.</string>
+    <string name="environment_route_changed">측정 중 마이크 입력이 바뀌었습니다. 사용할 마이크를 정한 뒤 처음부터 다시 측정하세요.</string>
+    <string name="environment_route_unknown">마이크 입력 경로를 확인하지 못했습니다. 마이크 연결을 확인하고 다시 측정하세요.</string>
+    <string name="environment_recalibrate">저장한 기준과 다른 마이크입니다. 현재 입력으로 다시 측정해 기준을 저장하세요.</string>
+    <string name="environment_restart">처음부터 다시 측정</string>
+    <string name="environment_save">이 기준 저장</string>
+    <string name="environment_saving">보정 기준 저장 중</string>
+    <string name="environment_calibration_saved">보정 기준을 저장했습니다.</string>
+    <string name="environment_save_error">저장하지 못했습니다. 다시 시도하세요.</string>
+</resources>

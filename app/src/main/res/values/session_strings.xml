@@ -7,4 +7,11 @@
     <string name="session_error">세션 오류</string>
     <string name="session_preview_notice">세션 상태를 확인하는 화면입니다. 실제 녹음은 시작하지 않습니다.</string>
     <string name="session_start">세션 시작</string>
+    <string name="permission_microphone_explanation">주변 소음을 측정하고 수면 중 소리를 분석하려면 마이크 권한이 필요합니다.</string>
+    <string name="permission_microphone_request">마이크 권한 요청</string>
+    <string name="permission_microphone_retry">마이크 권한 다시 요청</string>
+    <string name="permission_notification_explanation">알림을 허용하면 잠금 화면에서 녹음 상태를 확인하고 제어할 수 있습니다. 허용하지 않아도 앱 안에서 제어할 수 있습니다.</string>
+    <string name="permission_notification_request">알림 권한 요청</string>
+    <string name="permission_notification_retry">알림 권한 다시 요청</string>
+    <string name="permission_open_settings">%1$s: 앱 설정 열기</string>
 </resources>
