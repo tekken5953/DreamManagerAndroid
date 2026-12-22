@@ -1,0 +1,10 @@
+<resources>
+    <string name="session_ready">세션 준비</string>
+    <string name="session_recording">세션 진행 중</string>
+    <string name="session_paused">세션 일시정지</string>
+    <string name="session_stopping">세션 종료 처리 중</string>
+    <string name="session_completed">세션 완료</string>
+    <string name="session_error">세션 오류</string>
+    <string name="session_preview_notice">세션 상태를 확인하는 화면입니다. 실제 녹음은 시작하지 않습니다.</string>
+    <string name="session_start">세션 시작</string>
+</resources>
