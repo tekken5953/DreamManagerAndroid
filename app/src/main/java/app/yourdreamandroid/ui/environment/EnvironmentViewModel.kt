@@ -30,13 +30,22 @@ internal class EnvironmentViewModel(
     val state = mutableState.asStateFlow()
     private var measurement: Job? = null
 
+    fun prepareInputCheck() {
+        val current = mutableState.value
+        if (current.stage != EnvironmentStage.Quiet || measurement?.isCompleted == false ||
+            current.reading is EnvironmentReading.Measured || current.reading is EnvironmentReading.Measuring
+        ) return
+        mutableState.value = current.copy(reading = EnvironmentReading.InputCheckReady)
+    }
+
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun measure(inputCheck: Boolean = false) {
         val current = mutableState.value
         // 취소된 수집도 마이크 해제가 끝날 때까지 다시 시작하지 않는다.
         val stage = current.stage ?: return
         if (measurement?.isCompleted == false) return
-        if (inputCheck && (stage != EnvironmentStage.Quiet || current.reading is EnvironmentReading.Measured)) return
+        if (inputCheck && (stage != EnvironmentStage.Quiet || current.reading != EnvironmentReading.InputCheckReady)) return
+        if (!inputCheck && current.reading == EnvironmentReading.InputCheckReady) return
 
         // 손뼉 반응은 3초 동안 확인하고 환경 측정은 10초 분량을 모은다.
         val seconds = if (inputCheck) 3 else 10
@@ -116,8 +125,26 @@ internal class EnvironmentViewModel(
     fun cancelMeasurement() {
         measurement?.cancel()
         val current = mutableState.value
-        if (current.reading is EnvironmentReading.Measuring) {
+        if (current.reading is EnvironmentReading.Measuring || current.reading == EnvironmentReading.InputCheckReady ||
+            current.reading == EnvironmentReading.InputCheckCancelling
+        ) {
             mutableState.value = current.copy(reading = EnvironmentReading.Ready)
+        }
+    }
+
+    fun cancelInputCheck() {
+        val current = mutableState.value
+        val reading = current.reading as? EnvironmentReading.Measuring ?: return
+        if (!reading.inputCheck) return
+        val active = measurement ?: return
+        mutableState.value = current.copy(reading = EnvironmentReading.InputCheckCancelling)
+        active.cancel()
+        viewModelScope.launch {
+            // 마이크가 해제된 뒤에 원형 버튼을 다시 활성화한다.
+            active.join()
+            if (mutableState.value.reading == EnvironmentReading.InputCheckCancelling) {
+                mutableState.value = current.copy(reading = EnvironmentReading.InputCheckReady)
+            }
         }
     }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
@@ -16,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.yourdreamandroid.ui.theme.NightHeading
+import app.yourdreamandroid.ui.theme.NightPanel
 import app.yourdreamandroid.R
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.session.SessionState
@@ -45,8 +46,8 @@ internal fun SessionScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Text(stringResource(status), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.session_preview_notice))
+        NightHeading(stringResource(status))
+        NightPanel { Text(stringResource(R.string.session_preview_notice)) }
         if (savedCalibration != null) {
             Text(stringResource(R.string.environment_calibration_saved))
             Text(stringResource(R.string.environment_thresholds, savedCalibration.entryDbfs, savedCalibration.exitDbfs))
@@ -98,7 +99,7 @@ private fun PermissionPrompt(
         PermissionAccess.Settings -> stringResource(R.string.permission_open_settings, requestLabel)
         PermissionAccess.Granted -> return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    NightPanel {
         Text(explanation)
         OutlinedButton(onClick = onRequest, modifier = Modifier.fillMaxWidth()) {
             Text(label)

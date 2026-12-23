@@ -2,22 +2,31 @@ package app.yourdreamandroid.ui.environment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.yourdreamandroid.ui.theme.NightHeading
+import app.yourdreamandroid.ui.theme.NightPanel
 import app.yourdreamandroid.R
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.calibration.CalibrationProblem
@@ -27,8 +36,10 @@ import app.yourdreamandroid.domain.calibration.LevelSummary
 internal fun EnvironmentScreen(
     state: EnvironmentUiState,
     onMeasure: (Boolean) -> Unit,
+    onPrepareInputCheck: () -> Unit,
     onAdvance: (Boolean) -> Unit,
     onCancelMeasurement: () -> Unit,
+    onCancelInputCheck: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     savedCalibration: Calibration? = null,
@@ -39,7 +50,7 @@ internal fun EnvironmentScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.environment_title), style = MaterialTheme.typography.headlineMedium)
+        NightHeading(stringResource(R.string.environment_title))
         if (savedCalibration != null && state.observedRoute?.let { it != savedCalibration.inputRoute } == true) {
             Text(stringResource(R.string.environment_recalibrate), color = MaterialTheme.colorScheme.error)
         }
@@ -82,11 +93,53 @@ internal fun EnvironmentScreen(
             stringResource(R.string.environment_step, stage.ordinal + 1, EnvironmentStage.entries.size, stringResource(stage.title)),
             style = MaterialTheme.typography.titleLarge,
         )
-        Text(stringResource(stage.instructions))
+        val inputMeasurement = (state.reading as? EnvironmentReading.Measuring)?.takeIf { it.inputCheck }
+        val checkingInput = state.reading == EnvironmentReading.InputCheckReady ||
+            state.reading == EnvironmentReading.InputCheckCancelling || inputMeasurement != null
+        if (checkingInput) {
+            NightPanel {
+                Text(stringResource(R.string.environment_check_input), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.environment_input_check_instructions))
+            }
+            val recording = inputMeasurement != null
+            Button(
+                onClick = { if (recording) onCancelInputCheck() else onMeasure(true) },
+                enabled = state.reading != EnvironmentReading.InputCheckCancelling,
+                modifier = Modifier.align(Alignment.CenterHorizontally).size(96.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (recording) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                    contentColor = if (recording) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary,
+                ),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Icon(
+                    painterResource(if (recording) R.drawable.ic_pause else R.drawable.ic_microphone),
+                    contentDescription = stringResource(if (recording) R.string.environment_record_cancel else R.string.environment_record_start),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+            if (inputMeasurement != null) {
+                Text(stringResource(R.string.environment_clap_now))
+                LinearProgressIndicator(
+                    progress = { inputMeasurement.frames.toFloat() / inputMeasurement.total },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                TextButton(onClick = onCancelMeasurement, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.environment_cancel))
+                }
+            }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.environment_back))
+            }
+            return@Column
+        }
+        NightPanel { Text(stringResource(stage.instructions)) }
 
         when (val reading = state.reading) {
             is EnvironmentReading.Measuring -> {
-                Text(stringResource(if (reading.inputCheck) R.string.environment_clap_now else R.string.environment_measuring))
+                Text(stringResource(R.string.environment_measuring))
                 LinearProgressIndicator(
                     progress = { reading.frames.toFloat() / reading.total },
                     modifier = Modifier.fillMaxWidth(),
@@ -151,7 +204,7 @@ internal fun EnvironmentScreen(
                         Text(stringResource(measureLabel))
                     }
                     if (stage == EnvironmentStage.Quiet) {
-                        OutlinedButton(onClick = { onMeasure(true) }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = onPrepareInputCheck, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.environment_check_input))
                         }
                     }
@@ -171,5 +224,5 @@ internal fun EnvironmentScreen(
 
 @Composable
 private fun StageSummary(summary: LevelSummary) {
-    Text(stringResource(R.string.environment_stage_stats, summary.medianDbfs, summary.p90Dbfs))
+    NightPanel { Text(stringResource(R.string.environment_stage_stats, summary.medianDbfs, summary.p90Dbfs)) }
 }

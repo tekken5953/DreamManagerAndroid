@@ -20,6 +20,8 @@ internal enum class EnvironmentStage(
 
 internal sealed interface EnvironmentReading {
     data object Ready : EnvironmentReading
+    data object InputCheckReady : EnvironmentReading
+    data object InputCheckCancelling : EnvironmentReading
     data class Measuring(val inputCheck: Boolean, val frames: Int, val total: Int) : EnvironmentReading
     data class Measured(val analysis: StageAnalysis.Valid) : EnvironmentReading
     data class Invalid(val analysis: StageAnalysis.Invalid) : EnvironmentReading

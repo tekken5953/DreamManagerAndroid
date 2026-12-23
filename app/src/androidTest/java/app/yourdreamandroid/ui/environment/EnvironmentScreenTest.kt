@@ -3,6 +3,7 @@ package app.yourdreamandroid.ui.environment
 import android.annotation.SuppressLint
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,6 +12,7 @@ import app.yourdreamandroid.data.CalibrationStore
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.calibration.CalibrationFrame
 import app.yourdreamandroid.ui.theme.YourDreamAndroidTheme
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
@@ -24,6 +26,99 @@ import androidx.test.platform.app.InstrumentationRegistry
 class EnvironmentScreenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @SuppressLint("MissingPermission")
+    @Test
+    fun waitsForRecordButtonBeforeCollectingThreeSeconds() {
+        var captureCount = 0
+        var framesRead = 0
+        val model = EnvironmentViewModel {
+            captureCount++
+            flow {
+                repeat(31) {
+                    framesRead++
+                    emit(CalibrationFrame(-25.0, 1_600, 0, "test:1"))
+                }
+            }
+        }
+        compose.setContent {
+            val state by model.state.collectAsStateWithLifecycle()
+            YourDreamAndroidTheme {
+                EnvironmentScreen(
+                    state, model::measure, model::prepareInputCheck, model::advance,
+                    model::cancelMeasurement, model::cancelInputCheck, {},
+                )
+            }
+        }
+
+        click(R.string.environment_check_input)
+        compose.onNodeWithText(string(R.string.environment_input_check_instructions)).assertExists()
+        compose.onNodeWithContentDescription(string(R.string.environment_record_start)).assertExists()
+        compose.runOnIdle {
+            assertEquals(EnvironmentReading.InputCheckReady, model.state.value.reading)
+            assertEquals(0, captureCount)
+        }
+        click(R.string.environment_cancel)
+        compose.runOnIdle {
+            assertEquals(EnvironmentReading.Ready, model.state.value.reading)
+            assertEquals(0, captureCount)
+        }
+        click(R.string.environment_check_input)
+        clickIcon(R.string.environment_record_start)
+        compose.runOnIdle {
+            assertTrue(model.state.value.reading is EnvironmentReading.InputChecked)
+            assertEquals(1, captureCount)
+            assertEquals(30, framesRead)
+            assertTrue(model.state.value.accepted.isEmpty())
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Test
+    fun pauseIconCancelsWithoutResultAndLetsMicrophoneRestart() {
+        var captureCount = 0
+        var released = false
+        val model = EnvironmentViewModel {
+            if (++captureCount == 1) {
+                flow {
+                    try {
+                        emit(CalibrationFrame(-25.0, 1_600, 0, "test:1"))
+                        awaitCancellation()
+                    } finally {
+                        released = true
+                    }
+                }
+            } else {
+                frames(-35.0, 30)
+            }
+        }
+        compose.setContent {
+            val state by model.state.collectAsStateWithLifecycle()
+            YourDreamAndroidTheme {
+                EnvironmentScreen(
+                    state, model::measure, model::prepareInputCheck, model::advance,
+                    model::cancelMeasurement, model::cancelInputCheck, {},
+                )
+            }
+        }
+
+        click(R.string.environment_check_input)
+        clickIcon(R.string.environment_record_start)
+        compose.onNodeWithContentDescription(string(R.string.environment_record_cancel)).assertExists()
+        compose.onNodeWithContentDescription(string(R.string.environment_record_start)).assertDoesNotExist()
+        clickIcon(R.string.environment_record_cancel)
+        compose.waitUntil(5_000) { model.state.value.reading == EnvironmentReading.InputCheckReady }
+        compose.runOnIdle {
+            assertTrue(released)
+            assertEquals(1, captureCount)
+            assertTrue(model.state.value.accepted.isEmpty())
+        }
+        clickIcon(R.string.environment_record_start)
+        compose.runOnIdle {
+            assertEquals(EnvironmentReading.InputChecked(-35.0), model.state.value.reading)
+            assertEquals(2, captureCount)
+        }
+    }
 
     @SuppressLint("MissingPermission")
     @Test
@@ -47,15 +142,18 @@ class EnvironmentScreenTest {
             val state by model.state.collectAsStateWithLifecycle()
             YourDreamAndroidTheme {
                 EnvironmentScreen(
-                    state, model::measure, model::advance, model::cancelMeasurement, {},
+                    state, model::measure, model::prepareInputCheck, model::advance,
+                    model::cancelMeasurement, model::cancelInputCheck, {},
                     onSave = { model.saveCalibration(store::save) },
                 )
             }
         }
 
         click(R.string.environment_check_input)
+        clickIcon(R.string.environment_record_start)
         compose.runOnIdle {
             assertTrue(model.state.value.reading is EnvironmentReading.InputChecked)
+            assertEquals(1, captureCount)
             assertTrue(model.state.value.accepted.isEmpty())
         }
         click(R.string.environment_measure)
@@ -90,6 +188,8 @@ class EnvironmentScreenTest {
         List(count) { CalibrationFrame(level, 1_600, 0, "test:1") }.asFlow()
 
     private fun click(id: Int) = compose.onNodeWithText(string(id)).performClick()
+
+    private fun clickIcon(id: Int) = compose.onNodeWithContentDescription(string(id)).performClick()
 
     private fun string(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 }

@@ -10,10 +10,17 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import app.yourdreamandroid.ui.theme.Midnight
+import app.yourdreamandroid.ui.theme.Twilight
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +53,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val viewModel = ViewModelProvider(this)[SessionViewModel::class.java]
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val savedCalibration by calibrationStore.saved.collectAsStateWithLifecycle(initialValue = null)
@@ -59,11 +66,16 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler(enabled = showEnvironment, onBack = closeEnvironment)
             YourDreamAndroidTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(
+                    modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Midnight, Twilight))),
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ) { innerPadding ->
                     if (showEnvironment) {
                         val environmentState by environment.state.collectAsStateWithLifecycle()
                         EnvironmentScreen(
                             state = environmentState,
+                            onPrepareInputCheck = environment::prepareInputCheck,
                             onMeasure = { inputCheck ->
                                 if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
                                     PackageManager.PERMISSION_GRANTED
@@ -76,6 +88,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onAdvance = environment::advance,
                             onCancelMeasurement = environment::cancelMeasurement,
+                            onCancelInputCheck = environment::cancelInputCheck,
                             onClose = closeEnvironment,
                             onRestart = environment::reset,
                             savedCalibration = savedCalibration,
