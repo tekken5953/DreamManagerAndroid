@@ -1,0 +1,23 @@
+{
+    "java.configuration.updateBuildConfiguration": "disabled",
+    "java.server.launchMode": "LightWeight",
+    "java.import.gradle.enabled": false,
+    "java.import.maven.enabled": false,
+    "java.gradle.buildServer.enabled": "off",
+    "gradle.autoDetect": "off",
+    "kotlin.languageServer.enabled": false,
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.gradle/**": true,
+        "**/.kotlin/**": true,
+        "**/.cxx/**": true,
+        "**/.externalNativeBuild/**": true
+    },
+    "search.exclude": {
+        "**/build": true,
+        "**/.gradle": true,
+        "**/.kotlin": true,
+        "**/.cxx": true,
+        "**/.externalNativeBuild": true
+    }
+}

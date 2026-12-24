@@ -23,12 +23,17 @@ import app.yourdreamandroid.ui.theme.Midnight
 import app.yourdreamandroid.ui.theme.Twilight
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import app.yourdreamandroid.data.RecordingRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yourdreamandroid.data.CalibrationStore
 import app.yourdreamandroid.ui.environment.CalibrationSaveStatus
@@ -36,6 +41,8 @@ import app.yourdreamandroid.ui.environment.EnvironmentScreen
 import app.yourdreamandroid.ui.environment.EnvironmentViewModel
 import app.yourdreamandroid.ui.session.SessionScreen
 import app.yourdreamandroid.ui.session.SessionViewModel
+import app.yourdreamandroid.ui.session.RecordingHistoryScreen
+import app.yourdreamandroid.ui.session.DeleteStatus
 import app.yourdreamandroid.ui.session.PermissionAccess
 import app.yourdreamandroid.ui.theme.YourDreamAndroidTheme
 
@@ -52,12 +59,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            try {
+                RecordingRepository.get(applicationContext).recover()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // 다음 기록 조회 또는 세션 시작에서 복구를 다시 시도한다.
+            }
+        }
         val viewModel = ViewModelProvider(this)[SessionViewModel::class.java]
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val savedCalibration by calibrationStore.saved.collectAsStateWithLifecycle(initialValue = null)
             var showEnvironment by rememberSaveable { mutableStateOf(false) }
+            var showHistory by rememberSaveable { mutableStateOf(false) }
+            var selectedRecord by rememberSaveable { mutableStateOf<String?>(null) }
+            LaunchedEffect(selectedRecord) { viewModel.selectRecord(selectedRecord) }
+            val closeHistory: () -> Unit = {
+                if (viewModel.deleteStatus.value != DeleteStatus.Deleting) {
+                    if (selectedRecord != null) selectedRecord = null else showHistory = false
+                }
+            }
             val closeEnvironment: () -> Unit = {
                 if (environment.state.value.saveStatus != CalibrationSaveStatus.Saving) {
                     environment.reset()
@@ -65,13 +89,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
             BackHandler(enabled = showEnvironment, onBack = closeEnvironment)
+            BackHandler(enabled = showHistory, onBack = closeHistory)
             YourDreamAndroidTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Midnight, Twilight))),
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) { innerPadding ->
-                    if (showEnvironment) {
+                    if (showHistory) {
+                        val history by viewModel.history.collectAsStateWithLifecycle()
+                        val detail by viewModel.selectedResult.collectAsStateWithLifecycle()
+                        val deleteStatus by viewModel.deleteStatus.collectAsStateWithLifecycle()
+                        LaunchedEffect(deleteStatus) {
+                            if (deleteStatus == DeleteStatus.Deleted) selectedRecord = null
+                        }
+                        RecordingHistoryScreen(history, selectedRecord, detail, { selectedRecord = it }, closeHistory,
+                            modifier = Modifier.padding(innerPadding), deleteStatus = deleteStatus,
+                            onDelete = viewModel::deleteRecord)
+                    } else if (showEnvironment) {
                         val environmentState by environment.state.collectAsStateWithLifecycle()
                         EnvironmentScreen(
                             state = environmentState,
@@ -95,29 +130,35 @@ class MainActivity : ComponentActivity() {
                             onSave = { environment.saveCalibration(calibrationStore::save) },
                             modifier = Modifier.padding(innerPadding),
                         )
-                    } else SessionScreen(
-                        state = state,
-                        microphoneAccess = microphoneAccess,
-                        notificationAccess = notificationAccess,
-                        onMicrophonePermission = {
-                            requestPermission(Manifest.permission.RECORD_AUDIO, microphoneLauncher::launch)
-                        },
-                        onNotificationPermission = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                requestPermission(
-                                    Manifest.permission.POST_NOTIFICATIONS,
-                                    notificationLauncher::launch,
-                                )
-                            }
-                        },
-                        onStart = {
-                            refreshPermissions()
-                            if (microphoneAccess == PermissionAccess.Granted) viewModel.start()
-                        },
-                        onEnvironment = { showEnvironment = true },
-                        savedCalibration = savedCalibration,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    } else {
+                        val result by viewModel.completedResult.collectAsStateWithLifecycle()
+                        SessionScreen(
+                            state = state,
+                            microphoneAccess = microphoneAccess,
+                            notificationAccess = notificationAccess,
+                            onMicrophonePermission = {
+                                requestPermission(Manifest.permission.RECORD_AUDIO, microphoneLauncher::launch)
+                            },
+                            onNotificationPermission = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    requestPermission(
+                                        Manifest.permission.POST_NOTIFICATIONS,
+                                        notificationLauncher::launch,
+                                    )
+                                }
+                            },
+                            onStart = {
+                                refreshPermissions()
+                                if (microphoneAccess == PermissionAccess.Granted) savedCalibration?.let(viewModel::start)
+                            },
+                            onStop = viewModel::stop,
+                            onEnvironment = { showEnvironment = true },
+                            onHistory = { showHistory = true },
+                            completedResult = result,
+                            savedCalibration = savedCalibration,
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }

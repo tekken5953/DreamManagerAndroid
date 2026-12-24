@@ -4,6 +4,8 @@ import android.Manifest
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.RequiresPermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -18,7 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 
 internal const val PCM_FRAMES_PER_SECOND = 10
 
-internal data class PcmFrame(val samples: ShortArray, val dbfs: Double, val inputRoute: String?)
+internal data class PcmFrame(val samples: ShortArray, val dbfs: Double, val inputRoute: String?, val index: Long? = null)
 
 internal class PcmCapture(private val sampleRateHz: Int = 16_000) {
     private val captureLock = Mutex()
@@ -41,11 +43,17 @@ internal class PcmCapture(private val sampleRateHz: Int = 16_000) {
                 check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                     "마이크 입력을 시작하지 못했습니다."
                 }
+                var index = 0L
                 while (true) {
                     val samples = ShortArray(samplesPerFrame)
                     readFrame(recorder, samples)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        check(recorder.activeRecordingConfiguration?.isClientSilenced != true) {
+                            "다른 앱 또는 시스템에서 마이크 입력을 차단했습니다."
+                        }
+                    }
                     val route = recorder.routedDevice?.let { "${it.type}:${it.id}" }
-                    emit(PcmFrame(samples, pcm16Dbfs(samples), route))
+                    emit(PcmFrame(samples, pcm16Dbfs(samples), route, index++))
                 }
             } finally {
                 try {
@@ -83,8 +91,10 @@ internal class PcmCapture(private val sampleRateHz: Int = 16_000) {
 
     private suspend fun readFrame(recorder: AudioRecord, samples: ShortArray) {
         var offset = 0
+        val deadline = SystemClock.elapsedRealtime() + 3_000
         while (offset < samples.size) {
             currentCoroutineContext().ensureActive()
+            check(SystemClock.elapsedRealtime() < deadline) { "마이크 입력이 중단되었습니다." }
             // 부분 읽기는 이어 붙이고, 입력이 없으면 취소 가능한 대기를 한다.
             val count = recorder.read(samples, offset, samples.size - offset, AudioRecord.READ_NON_BLOCKING)
             check(count >= 0) { "마이크 입력을 읽지 못했습니다: $count" }

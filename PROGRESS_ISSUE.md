@@ -94,3 +94,61 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 ### UI · 2026-12-24
 밤하늘 테마와 Pretendard 적용. 디버그 빌드 및 Galaxy S24 API 34 에뮬레이터 실행 성공. UI 테스트는 사용자 직접 수행.
+
+### 12 · 2026-12-24
+저장한 환경 기준으로 마이크 포그라운드 서비스에서 PCM 입력과 YAMNet 추론을 실행한다. 32프레임 큐에서 넘친 구간은 다음 후보와 분리하고, 중지 시 마지막 후보까지 처리한다.
+
+- 단위 테스트 22개와 디버그 빌드 통과. Galaxy S24 API 34 에뮬레이터에서 기기 테스트 3개 통과.
+- 화면 꺼짐 10분 동안 매분 PCM 입력과 추론 횟수 증가, 처리 큐 누락 0개. 연속 추론을 검증하기 위해 테스트 전용 보정 기준을 사용했다. 앱 중지·알림 중지·입력 기기 불일치 후 서비스 및 알림 종료와 마이크 재사용 확인.
+- 재검증은 앱·테스트 APK 설치 후 `adb shell am instrument -w -e screenOffTest true -e class app.yourdreamandroid.service.RecordingServiceTest app.yourdreamandroid.test/androidx.test.runner.AndroidJUnitRunner` 실행.
+
+### 13 · 2026-12-24
+Room 2.8.4와 KSP 2.3.4 사용. 세션·감지·누락 메타데이터 저장, 주기적 체크포인트, 프로세스 재시작 복구, 세션 삭제 및 DB 백업 제외 구현. 단위 테스트 22개와 디버그·기기 테스트 APK 빌드 통과. Galaxy S24 API 34 기기 테스트 3개 통과. DB 재개방·중복 저장 방지·연쇄 삭제·프로세스 ID 변경에 따른 중단 복구 및 실제 녹음 종료 시 유효 시간·완료 상태 저장, 입력 기기 불일치 후 마이크 해제를 확인했다. 테스트 후 에뮬레이터 종료.
+
+### 14 · 2026-12-24
+
+종료 결과와 기록 목록·상세 화면에 유효 녹음 시간, 코골이 의심 횟수, 구간 합집합 누적 시간, 시간당 횟수, 누락 구간을 제외한 평균 반복 간격 및 유효 간격 표본 수 표시. Room 상세 조회에 세션·이벤트·누락을 연결했다.
+
+- 검증: 단위 테스트 25개, 디버그·기기 테스트 APK 빌드, Galaxy S24 API 34 기기 테스트 3개 통과. 실제 앱 재실행 후 기존 중단 세션 목록·상세와 0초·계산 불가 표시 확인. `git diff --check` 통과. 에뮬레이터 종료.
+- 오류 및 해결: 샌드박스 사용자 Gradle 캐시 잠금 파일 접근 거부는 도구 승인 후 기존 캐시 사용으로 해결. 기존 서비스 테스트의 SessionScreen 호출부에 추가 인자가 없어 기기 테스트 APK 컴파일 실패했으며 호출부 수정 후 재빌드 통과.
+- 재검증: 공통 빌드 절차 후 `adb shell am instrument -w -r -e class 'app.yourdreamandroid.data.RecordingRepositoryTest,app.yourdreamandroid.ui.session.RecordingHistoryScreenTest,app.yourdreamandroid.service.RecordingServiceTest#appStopReleasesMicrophone' app.yourdreamandroid.test/androidx.test.runner.AndroidJUnitRunner` 실행. 실제 휴대폰 및 8시간 수면 검증은 15번에서 수행.
+
+### 15 · 2026-12-24
+
+마이크 읽기 지연이 3초를 넘거나 Android의 동시 캡처 정책으로 입력이 차단되거나 통화 모드에 진입하면 녹음을 오류로 종료한다. 최종 DB 저장 실패 시 같은 프로세스에서도 활성 세션 보호를 해제하고 저장된 체크포인트를 중단 기록으로 복구한다. 상세 화면에 총 경과 시간·처리 누락·미분류 소음 수와 삭제 확인 기능을 제공한다. [AudioRecordingConfiguration](https://developer.android.com/reference/android/media/AudioRecordingConfiguration#isClientSilenced()) · [Android 오디오 입력 공유](https://developer.android.com/media/platform/sharing-audio-input)
+
+- 검증: 단위 테스트 25개와 앱·기기 테스트 APK 빌드 통과. Galaxy S24 API 34 기본 기기 테스트 14개 통과. 별도 시나리오로 `am force-stop`, `pm revoke RECORD_AUDIO` 이후 체크포인트 복구·서비스 미재시작, 모의 통화 중 오류 종료, 알림 권한 거부 상태 앱 내 중지 검증 통과. SQLite 용량 제한 오류 및 최종 저장 오류 주입, 기존 기록 보존·자원 해제·삭제 확인도 통과했다.
+- 오류 및 해결: SQLite 용량 제한 테스트는 WAL 연결마다 제한이 다르게 적용되어 격리 테스트 DB를 TRUNCATE 방식으로 구성했다. SQLite 용량 초과 시 자동 롤백 후 Room 종료 단계에서 롤백 오류가 전달되는 경우도 확인했다. 실제 저장 실패, 이벤트 미저장, 이전 체크포인트 보존을 모두 단언해 재시험 통과.
+- 화면 꺼짐 10분 재검증 통과(604.631초). 매분 PCM 입력 540프레임 이상, YAMNet 추론 횟수 증가, 처리 누락 0개, 알림 중지 및 마이크 해제 확인. 실제 앱 재실행 후 완료 기록의 총 경과 10분 1초·유효 녹음 10분 1초·처리 누락 0.0초·미분류 소음 1건과 상세 조회 확인. `git diff --check` 통과. 실기기 테스트 결과가 남아 15번은 [진행 중]으로 유지한다.
+- 화면 꺼짐 재현: `adb shell am instrument -w -r -e screenOffTest true -e class 'app.yourdreamandroid.service.RecordingServiceTest#screenOffForTenMinutesThenNotificationStop' app.yourdreamandroid.test/androidx.test.runner.AndroidJUnitRunner`.
+- 재검증: 공통 빌드 절차 후 `adb shell am instrument -w -r app.yourdreamandroid.test/androidx.test.runner.AndroidJUnitRunner`. 별도 클래스 `app.yourdreamandroid.service.RecordingServiceTest`의 `waitForExternalInterruption`을 `-e externalInterruption true`로 실행하고 `interruptedSessionId`가 출력되면 호스트에서 `am force-stop app.yourdreamandroid` 또는 `pm revoke app.yourdreamandroid android.permission.RECORD_AUDIO`를 실행한다. 앱을 다시 시작하고 `verifyExternalInterruption`에 `-e interruptedSessionId <출력 ID>`를 지정한다. 모의 통화는 `externalCallStopsRecording`에 `-e externalCall true`를 지정하고 `callReady=true` 출력 후 `adb emu gsm call 5551234`, `adb emu gsm accept 5551234`를 실행한 뒤 `adb emu gsm cancel 5551234`로 종료한다. 알림 권한 거부는 `pm revoke app.yourdreamandroid android.permission.POST_NOTIFICATIONS` 후 `appStopWithoutNotificationPermission`에 `-e notificationDenied true`를 지정한다. 테스트 종료 후 권한을 복원한다.
+
+#### 사용자 실기기 테스트 절차
+
+앱 APK는 [app-debug.apk](./app/build/outputs/apk/debug/app-debug.apk)에 있다. USB 디버깅으로 휴대폰을 연결했다면 프로젝트 폴더에서 아래처럼 설치한다. 기존 기록을 유지하며 업데이트한다.
+
+~~~powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices
+& $adb -d install -r app/build/outputs/apk/debug/app-debug.apk
+~~~
+
+1. 마이크와 알림 권한을 허용한다. 휴대폰을 실제 취침 위치에 놓고 입력 반응 확인, 조용한 상태, 평소 팬·공조기 사용 상태, 최종 취침 상태를 측정한다. 해당 없는 단계는 건너뛰고 보정 기준을 저장한다.
+2. 취침 전에 1~2분 시험 녹음한다. 직접 재현한 코골이 의심 소리와 기침·말소리·침구 소리를 서로 충분히 떨어뜨려 발생시키고 종류·횟수를 메모한다. 중지 후 코골이 의심 횟수와 미분류 소음 수를 비교한다. 놓친 소리 또는 잘못 분류된 소리가 있었다면 발생 시각과 상황을 기록한다.
+3. 실제 야간 시험에서는 시작 시각과 배터리 잔량을 기록하고 녹음을 시작한다. 화면을 잠근 상태로 8시간 유지한 뒤 앱이나 알림에서 중지한다. 종료 시각·배터리 잔량, 세션 상태, 총 경과 시간, 유효 녹음 시간, 처리 중 누락 시간, 코골이 의심 횟수·누적 지속 시간·시간당 횟수·평균 반복 간격·미분류 소음 수를 기록한다. 실제 수면 중 관찰 가능한 코골이·다른 소리의 감지 여부와 오탐·누락도 메모한다.
+4. 앱을 종료 후 다시 열어 녹음 기록에서 해당 세션의 상세 수치가 유지되는지 확인한다. 중지 후 마이크 사용 표시와 진행 중 알림이 사라지는지 확인한다. 삭제 확인은 시험용 기록에서만 수행한다.
+5. 별도의 짧은 녹음에서 수신 통화를 받고, 또 다른 녹음에서 시스템 설정의 마이크 권한을 회수한다. 세션이 오류 또는 중단됨으로 표시되고 앱·마이크·알림이 자동 재시작되지 않아야 한다. 권한을 다시 허용하고 시작 버튼을 눌렀을 때 재녹음이 가능해야 한다. 알림 권한 거부 상태에서는 앱 안에서 중지할 수 있는지 확인한다.
+
+사용자 결과 기록 항목
+
+| 항목 | 결과 |
+|---|---|
+| 기기 / Android 버전 | |
+| 보정 P90 / 진입·이탈 기준 | |
+| 짧은 시험의 실제 소리 종류·횟수 / 감지·누락·오탐 | |
+| 야간 시작·종료 시각 / 배터리 시작·종료 | |
+| 총 경과·유효 녹음·처리 누락 시간 / 종료 상태 | |
+| 코골이 의심 횟수·누적 시간·시간당 횟수·평균 반복 간격 | |
+| 미분류 소음 수 / 관찰 가능한 실제 수면 이벤트 | |
+| 재실행 후 기록 유지 / 알림·마이크 해제 / 통화·권한 회수 | |
+| 기타 문제 및 발생 시각 | |

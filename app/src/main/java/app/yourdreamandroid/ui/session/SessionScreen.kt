@@ -29,7 +29,10 @@ internal fun SessionScreen(
     onMicrophonePermission: () -> Unit,
     onNotificationPermission: () -> Unit,
     onStart: () -> Unit,
+    onStop: () -> Unit,
     onEnvironment: () -> Unit,
+    onHistory: () -> Unit,
+    completedResult: RecordLoad<SessionResult?>,
     modifier: Modifier = Modifier,
     savedCalibration: Calibration? = null,
 ) {
@@ -47,7 +50,15 @@ internal fun SessionScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         NightHeading(stringResource(status))
-        NightPanel { Text(stringResource(R.string.session_preview_notice)) }
+        if (state == SessionState.Completed) ResultContent(completedResult)
+        NightPanel {
+            val guidance = when {
+                state == SessionState.Error -> R.string.session_error_guidance
+                savedCalibration == null -> R.string.session_calibration_required
+                else -> R.string.session_notice
+            }
+            Text(stringResource(guidance))
+        }
         if (savedCalibration != null) {
             Text(stringResource(R.string.environment_calibration_saved))
             Text(stringResource(R.string.environment_thresholds, savedCalibration.entryDbfs, savedCalibration.exitDbfs))
@@ -76,11 +87,15 @@ internal fun SessionScreen(
             Text(stringResource(R.string.environment_title))
         }
         Button(
-            onClick = onStart,
-            enabled = state.canStart && microphoneAccess == PermissionAccess.Granted,
+            onClick = if (state == SessionState.Recording) onStop else onStart,
+            enabled = state == SessionState.Recording ||
+                (state.canStart && savedCalibration != null && microphoneAccess == PermissionAccess.Granted),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.session_start))
+            Text(stringResource(if (state == SessionState.Recording) R.string.session_stop else R.string.session_start))
+        }
+        OutlinedButton(onClick = onHistory, enabled = state.canStart, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.history_title))
         }
     }
 }

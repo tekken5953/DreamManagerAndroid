@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 internal fun Flow<PcmFrame>.classifiedNoise(
     context: Context,
     calibration: Calibration,
+    onInference: () -> Unit = {},
 ): Flow<ClassifiedNoise> = flow {
     val classifier = try {
         YamnetAudioClassifier(context)
@@ -25,7 +26,7 @@ internal fun Flow<PcmFrame>.classifiedNoise(
         null
     }
     try {
-        emitAll(noiseCandidates(calibration).classifyNoise(classifier))
+        emitAll(noiseCandidates(calibration).classifyNoise(classifier, onInference))
     } finally {
         classifier?.close()
     }
@@ -34,6 +35,7 @@ internal fun Flow<PcmFrame>.classifiedNoise(
 /** 후보당 한 결과를 내보내고 겹친 분석 창의 점수는 최대값으로 합친다. */
 internal fun Flow<NoiseCandidateEvent>.classifyNoise(
     classifier: AudioClassifier?,
+    onInference: () -> Unit = {},
 ): Flow<ClassifiedNoise> = flow {
     var score: Float? = null
     var failed = false
@@ -44,6 +46,7 @@ internal fun Flow<NoiseCandidateEvent>.classifyNoise(
                     val predictions = withContext(Dispatchers.Default) {
                         classifier.classify(event.samples)
                     }
+                    onInference()
                     val newStartMs = (event.newAudio.start - event.audio.start) * 100L
                     val newEndMs = (event.newAudio.endExclusive - event.audio.start) * 100L
                     val newScore = predictions.filter {

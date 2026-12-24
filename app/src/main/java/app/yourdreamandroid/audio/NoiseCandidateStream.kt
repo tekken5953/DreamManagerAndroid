@@ -16,7 +16,7 @@ internal fun Flow<PcmFrame>.noiseCandidates(
     collect { frame ->
         // 저장한 기준은 같은 입력 장치에만 적용한다.
         val events = if (frame.inputRoute == calibration.inputRoute) {
-            extractor.accept(index, frame.dbfs, frame.samples)
+            extractor.accept(frame.index ?: index, frame.dbfs, frame.samples)
         } else {
             extractor.finish()
         }

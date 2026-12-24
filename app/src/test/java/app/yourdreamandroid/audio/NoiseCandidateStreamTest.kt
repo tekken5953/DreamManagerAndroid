@@ -11,6 +11,16 @@ import org.junit.Test
 
 class NoiseCandidateStreamTest {
     @Test
+    fun overflowGapSeparatesCandidatesAndKeepsOriginalOffsets() = runBlocking {
+        val calibration = requireNotNull(Calibration.from(-36.0, "mic"))
+        val events = listOf(0L, 1L, 8L, 9L).map {
+            PcmFrame(shortArrayOf(1), -20.0, "mic", it)
+        }.asFlow().noiseCandidates(calibration).toList()
+        assertEquals(listOf(FrameSpan(0, 2), FrameSpan(8, 10)),
+            events.filterIsInstance<NoiseCandidateEvent.Completed>().map { it.span })
+    }
+
+    @Test
     fun onlyUsesTheCalibratedInputAndFlushesTheLastCandidate() = runBlocking {
         val calibration = requireNotNull(Calibration.from(-36.0, "microphone:1"))
         // 다른 입력의 큰 소리는 후보를 열거나 두 후보를 연결할 수 없다.
