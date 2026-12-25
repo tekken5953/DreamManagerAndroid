@@ -11,8 +11,11 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,6 +30,7 @@ import app.yourdreamandroid.data.RecordingRepository
 import app.yourdreamandroid.data.RecordingDatabase
 import app.yourdreamandroid.ui.session.PermissionAccess
 import app.yourdreamandroid.ui.session.SessionScreen
+import app.yourdreamandroid.ui.session.RecordingScreen
 import app.yourdreamandroid.ui.session.SessionViewModel
 import app.yourdreamandroid.ui.theme.YourDreamAndroidTheme
 import kotlinx.coroutines.flow.first
@@ -70,23 +74,32 @@ class RecordingServiceTest {
             val model = remember { ViewModelProvider(activity)[SessionViewModel::class.java] }
             val state by model.state.collectAsStateWithLifecycle()
             val result by model.completedResult.collectAsStateWithLifecycle()
+            val monitor by model.monitor.collectAsStateWithLifecycle()
+            var recordingVisible by remember { mutableStateOf(false) }
             YourDreamAndroidTheme {
-                SessionScreen(state, PermissionAccess.Granted, notificationAccess, {}, {},
-                    { model.start(calibration) }, model::stop, {},
-                    onHistory = {}, completedResult = result,
-                    savedCalibration = calibration)
+                if (recordingVisible) {
+                    RecordingScreen(state, monitor, notificationAccess, {}, model::stop,
+                        { recordingVisible = false }, result)
+                } else {
+                    SessionScreen({ recordingVisible = true; model.start(calibration) }, {}, {}, savedCalibration = calibration)
+                }
             }
         }
+        compose.onNodeWithText(context.getString(R.string.permission_notification_explanation)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.session_start)).performScrollTo().performClick()
     }
 
     private fun awaitCleanup(expected: SessionState) {
         compose.waitUntil(10_000) {
-            RecordingService.state.value == expected && notifications.activeNotifications.none { it.id == 12 }
+            RecordingService.state.value == expected && notifications.activeNotifications.none { it.id == 12 } &&
+                recordingServiceGone()
         }
-        assertFalse(shell("dumpsys activity services ${context.packageName}/.service.RecordingService").contains("ServiceRecord{"))
+        assertTrue(recordingServiceGone())
         assertTrue(route().isNotEmpty())
     }
+
+    private fun recordingServiceGone(): Boolean =
+        shell("dumpsys activity service ${context.packageName}/.service.RecordingService").contains("No services match:")
 
     @Test fun appStopReleasesMicrophone() {
         grantPermissions()
@@ -98,6 +111,10 @@ class RecordingServiceTest {
             shell("dumpsys activity service ${context.packageName}/.service.RecordingService")
                 .let { Regex("frames=(\\d+)").find(it)?.groupValues?.get(1)?.toLong() ?: 0L } >= 20
         }
+        compose.onNodeWithContentDescription(context.getString(R.string.recording_graph_description)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.recording_elapsed)).assertExists()
+        assertTrue(RecordingService.monitor.value.levels.isNotEmpty())
+        assertTrue(RecordingService.monitor.value.elapsedMs >= 1000)
         compose.onNodeWithText(context.getString(R.string.session_stop)).performClick()
         awaitCleanup(SessionState.Completed)
         compose.waitUntil(10_000) {
@@ -177,6 +194,7 @@ class RecordingServiceTest {
         try {
             start(route())
             waitForFrames(20)
+            compose.onNodeWithText(context.getString(R.string.permission_notification_explanation)).assertExists()
             compose.onNodeWithText(context.getString(R.string.session_stop)).performScrollTo().performClick()
             awaitCleanup(SessionState.Completed)
             runBlocking {
@@ -223,7 +241,7 @@ class RecordingServiceTest {
             assertTrue(notifications.activeNotifications.none { it.id == 12 })
             repository.delete(saved.id)
         }
-        assertFalse(shell("dumpsys activity services ${context.packageName}/.service.RecordingService").contains("ServiceRecord{"))
+        assertTrue(recordingServiceGone())
         grantPermissions()
         assertTrue(route().isNotEmpty())
     }

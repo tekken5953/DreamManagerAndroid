@@ -111,7 +111,8 @@ internal fun ResultContent(result: RecordLoad<SessionResult?>) {
                     Text(stringResource(R.string.statistics_unclassified, value.unclassifiedCount))
                     Text(stringResource(R.string.statistics_duration, stats.snoringMs / 1000.0))
                     Text(stringResource(R.string.statistics_hourly,
-                        stats.hourlyCount?.let { stringResource(R.string.statistics_number, it) } ?: unavailable))
+                        stats.hourlyCount?.let { stringResource(R.string.statistics_number, it) }
+                            ?: stringResource(R.string.statistics_hourly_insufficient)))
                     Text(stringResource(R.string.statistics_interval,
                         stats.averageIntervalMs?.let { stringResource(R.string.statistics_seconds, it / 1000.0) } ?: unavailable))
                     if (stats.intervalCount > 0) Text(stringResource(R.string.statistics_interval_samples, stats.intervalCount))

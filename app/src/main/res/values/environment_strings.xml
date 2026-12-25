@@ -1,5 +1,5 @@
 <resources>
-    <string name="environment_title">환경 측정</string>
+    <string name="environment_title">녹음 환경 설정</string>
     <string name="environment_step">%1$d/%2$d · %3$s</string>
     <string name="environment_quiet">조용한 상태</string>
     <string name="environment_quiet_instructions">휴대폰을 실제 취침 위치에 두고 선풍기나 공조기를 끈 상태에서 10초 동안 주변 소리를 측정합니다.</string>
@@ -7,6 +7,12 @@
     <string name="environment_equipment_instructions">평소 취침 중 사용하는 기기를 켜고 10초 동안 측정합니다. 사용하는 기기가 없으면 건너뛰세요.</string>
     <string name="environment_bedtime">최종 취침 상태</string>
     <string name="environment_bedtime_instructions">창문과 문을 비롯해 실제 취침 때와 같은 상태로 맞춘 뒤 10초 동안 측정합니다.</string>
+    <string name="environment_spl_measure_notice">음압 추정값을 사용하려면 같은 위치의 외부 소음계로도 10초간 측정한 대표 dB SPL 값(Z 가중 또는 무가중)을 메모하세요. 일정한 소리에서 측정하세요.</string>
+    <string name="environment_spl_title">음압 보정 (선택)</string>
+    <string name="environment_spl_instructions">최종 취침 환경을 측정할 때 외부 소음계로 확인한 대표 음압을 입력하세요. 비워 두면 dBFS만 표시합니다.</string>
+    <string name="environment_spl_label">기준 음압 (dB SPL)</string>
+    <string name="environment_spl_example">예: 35.0</string>
+    <string name="environment_spl_invalid">0~140 dB SPL 사이의 숫자와 유효한 마이크 입력이 필요합니다.</string>
     <string name="environment_measure">10초 측정 시작</string>
     <string name="environment_measuring">주변 소리 측정 중</string>
     <string name="environment_stage_done">측정이 끝났습니다.</string>
@@ -27,7 +33,7 @@
     <plurals name="environment_measured_count">
         <item quantity="other">%d개 단계 측정 완료</item>
     </plurals>
-    <string name="environment_back">세션 화면으로 돌아가기</string>
+    <string name="environment_back">홈으로 돌아가기</string>
     <string name="environment_stage_stats">중앙값 %1$.1f dBFS · P90 %2$.1f dBFS</string>
     <string name="environment_thresholds">감지 시작 %1$.1f dBFS · 감지 종료 %2$.1f dBFS</string>
     <string name="environment_clipping">마이크 입력이 포화됐습니다. 큰 소리에서 휴대폰을 멀리 두고 다시 측정하세요.</string>

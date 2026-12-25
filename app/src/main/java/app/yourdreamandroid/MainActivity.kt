@@ -40,6 +40,9 @@ import app.yourdreamandroid.ui.environment.CalibrationSaveStatus
 import app.yourdreamandroid.ui.environment.EnvironmentScreen
 import app.yourdreamandroid.ui.environment.EnvironmentViewModel
 import app.yourdreamandroid.ui.session.SessionScreen
+import app.yourdreamandroid.ui.session.MicrophonePermissionScreen
+import app.yourdreamandroid.ui.session.RecordingScreen
+import app.yourdreamandroid.domain.session.SessionState
 import app.yourdreamandroid.ui.session.SessionViewModel
 import app.yourdreamandroid.ui.session.RecordingHistoryScreen
 import app.yourdreamandroid.ui.session.DeleteStatus
@@ -69,12 +72,19 @@ class MainActivity : ComponentActivity() {
             }
         }
         val viewModel = ViewModelProvider(this)[SessionViewModel::class.java]
+        refreshPermissions()
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val savedCalibration by calibrationStore.saved.collectAsStateWithLifecycle(initialValue = null)
             var showEnvironment by rememberSaveable { mutableStateOf(false) }
             var showHistory by rememberSaveable { mutableStateOf(false) }
+            var showRecording by rememberSaveable { mutableStateOf(state != SessionState.Ready) }
+            val recordingVisible = showRecording || !state.canStart
+            LaunchedEffect(state) {
+                if (!state.canStart) showRecording = true
+                if (state == SessionState.Ready) showRecording = false
+            }
             var selectedRecord by rememberSaveable { mutableStateOf<String?>(null) }
             LaunchedEffect(selectedRecord) { viewModel.selectRecord(selectedRecord) }
             val closeHistory: () -> Unit = {
@@ -88,15 +98,40 @@ class MainActivity : ComponentActivity() {
                     showEnvironment = false
                 }
             }
-            BackHandler(enabled = showEnvironment, onBack = closeEnvironment)
-            BackHandler(enabled = showHistory, onBack = closeHistory)
+            BackHandler(enabled = showEnvironment && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeEnvironment)
+            BackHandler(enabled = showHistory && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeHistory)
+            BackHandler(enabled = recordingVisible && (microphoneAccess == PermissionAccess.Granted || !state.canStart)) {
+                if (state.canStart) showRecording = false else moveTaskToBack(true)
+            }
             YourDreamAndroidTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Midnight, Twilight))),
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) { innerPadding ->
-                    if (showHistory) {
+                    if (microphoneAccess != PermissionAccess.Granted && state.canStart) {
+                        MicrophonePermissionScreen(microphoneAccess, {
+                            requestPermission(Manifest.permission.RECORD_AUDIO, microphoneLauncher::launch)
+                        }, modifier = Modifier.padding(innerPadding))
+                    } else if (recordingVisible) {
+                        val monitor by viewModel.monitor.collectAsStateWithLifecycle()
+                        val result by viewModel.completedResult.collectAsStateWithLifecycle()
+                        RecordingScreen(
+                            state = state,
+                            monitor = monitor,
+                            notificationAccess = notificationAccess,
+                            onNotificationPermission = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    requestPermission(Manifest.permission.POST_NOTIFICATIONS, notificationLauncher::launch)
+                                }
+                            },
+                            onStop = viewModel::stop,
+                            onClose = { showRecording = false },
+                            completedResult = result,
+                            modifier = Modifier.padding(innerPadding),
+                            splReference = savedCalibration?.splReference,
+                        )
+                    } else if (showHistory) {
                         val history by viewModel.history.collectAsStateWithLifecycle()
                         val detail by viewModel.selectedResult.collectAsStateWithLifecycle()
                         val deleteStatus by viewModel.deleteStatus.collectAsStateWithLifecycle()
@@ -127,34 +162,22 @@ class MainActivity : ComponentActivity() {
                             onClose = closeEnvironment,
                             onRestart = environment::reset,
                             savedCalibration = savedCalibration,
-                            onSave = { environment.saveCalibration(calibrationStore::save) },
+                            onSave = { environment.saveCalibration(calibrationStore::save, it) },
                             modifier = Modifier.padding(innerPadding),
                         )
                     } else {
-                        val result by viewModel.completedResult.collectAsStateWithLifecycle()
                         SessionScreen(
-                            state = state,
-                            microphoneAccess = microphoneAccess,
-                            notificationAccess = notificationAccess,
-                            onMicrophonePermission = {
-                                requestPermission(Manifest.permission.RECORD_AUDIO, microphoneLauncher::launch)
-                            },
-                            onNotificationPermission = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    requestPermission(
-                                        Manifest.permission.POST_NOTIFICATIONS,
-                                        notificationLauncher::launch,
-                                    )
-                                }
-                            },
                             onStart = {
                                 refreshPermissions()
-                                if (microphoneAccess == PermissionAccess.Granted) savedCalibration?.let(viewModel::start)
+                                if (microphoneAccess == PermissionAccess.Granted) {
+                                    savedCalibration?.let {
+                                        showRecording = true
+                                        viewModel.start(it)
+                                    }
+                                }
                             },
-                            onStop = viewModel::stop,
                             onEnvironment = { showEnvironment = true },
                             onHistory = { showHistory = true },
-                            completedResult = result,
                             savedCalibration = savedCalibration,
                             modifier = Modifier.padding(innerPadding)
                         )

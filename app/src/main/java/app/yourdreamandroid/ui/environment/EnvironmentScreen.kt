@@ -10,20 +10,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.yourdreamandroid.ui.theme.NightHeading
 import app.yourdreamandroid.ui.theme.NightPanel
@@ -31,6 +38,7 @@ import app.yourdreamandroid.R
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.calibration.CalibrationProblem
 import app.yourdreamandroid.domain.calibration.LevelSummary
+import app.yourdreamandroid.domain.calibration.SplReference
 
 @Composable
 internal fun EnvironmentScreen(
@@ -43,7 +51,7 @@ internal fun EnvironmentScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     savedCalibration: Calibration? = null,
-    onSave: () -> Unit = {},
+    onSave: (Double?) -> Unit = {},
     onRestart: () -> Unit = {},
 ) {
     Column(
@@ -64,6 +72,28 @@ internal fun EnvironmentScreen(
             }
             state.proposal?.let {
                 Text(stringResource(R.string.environment_thresholds, it.entryDbfs, it.exitDbfs))
+                var referenceText by rememberSaveable { mutableStateOf("") }
+                val referenceSpl = referenceText.trim().replace(',', '.').toDoubleOrNull()
+                val referenceMedian = state.accepted[EnvironmentStage.Bedtime]?.summary?.medianDbfs
+                val referenceValid = referenceText.isBlank() || (referenceSpl != null && referenceMedian != null &&
+                    SplReference.from(referenceMedian, referenceSpl) != null)
+                val editable = state.saveStatus == CalibrationSaveStatus.Idle || state.saveStatus == CalibrationSaveStatus.Failed
+                NightPanel {
+                    Text(stringResource(R.string.environment_spl_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.environment_spl_instructions))
+                    OutlinedTextField(
+                        value = referenceText,
+                        onValueChange = { referenceText = it },
+                        label = { Text(stringResource(R.string.environment_spl_label)) },
+                        placeholder = { Text(stringResource(R.string.environment_spl_example)) },
+                        enabled = editable,
+                        isError = !referenceValid,
+                        supportingText = if (!referenceValid) {{ Text(stringResource(R.string.environment_spl_invalid)) }} else null,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 when (state.saveStatus) {
                     CalibrationSaveStatus.Saving -> Text(stringResource(R.string.environment_saving))
                     CalibrationSaveStatus.Saved -> Text(stringResource(R.string.environment_calibration_saved))
@@ -73,8 +103,8 @@ internal fun EnvironmentScreen(
                     )
                     CalibrationSaveStatus.Idle -> Unit
                 }
-                if (state.saveStatus == CalibrationSaveStatus.Idle || state.saveStatus == CalibrationSaveStatus.Failed) {
-                    Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
+                if (editable) {
+                    Button(onClick = { onSave(referenceSpl) }, enabled = referenceValid, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.environment_save))
                     }
                 }
@@ -135,7 +165,11 @@ internal fun EnvironmentScreen(
             }
             return@Column
         }
-        NightPanel { Text(stringResource(stage.instructions)) }
+        NightPanel {
+            Text(stringResource(stage.instructions))
+            if (stage == EnvironmentStage.Bedtime) Text(stringResource(R.string.environment_spl_measure_notice),
+                style = MaterialTheme.typography.bodySmall)
+        }
 
         when (val reading = state.reading) {
             is EnvironmentReading.Measuring -> {

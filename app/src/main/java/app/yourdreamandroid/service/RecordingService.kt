@@ -23,6 +23,7 @@ import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.session.SessionController
 import app.yourdreamandroid.domain.session.SessionEvent
 import app.yourdreamandroid.domain.session.SessionState
+import app.yourdreamandroid.domain.session.RecordingMonitor
 import java.io.FileDescriptor
 import java.io.PrintWriter
 import java.util.concurrent.atomic.AtomicLong
@@ -96,6 +97,9 @@ internal class RecordingService : Service() {
                                 check(mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
                                     "통화로 마이크 입력이 중단되었습니다."
                                 }
+                                mutableMonitor.value = mutableMonitor.value.append(
+                                    SystemClock.elapsedRealtime() - startedElapsed, frame.dbfs,
+                                )
                                 frames.send(frame)
                             }
                         } catch (cancelled: CancellationException) {
@@ -159,6 +163,7 @@ internal class RecordingService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         controller.dispatch(if (completed) SessionEvent.Complete else SessionEvent.Fail)
+        mutableMonitor.value = RecordingMonitor()
     }
 
     override fun onDestroy() {
@@ -203,10 +208,13 @@ internal class RecordingService : Service() {
         val state = controller.state
         private val completedId = MutableStateFlow<String?>(null)
         val completedSessionId = completedId.asStateFlow()
+        private val mutableMonitor = MutableStateFlow(RecordingMonitor())
+        val monitor = mutableMonitor.asStateFlow()
 
         fun start(context: Context, calibration: Calibration) {
             if (!controller.dispatch(SessionEvent.Start)) return
             completedId.value = null
+            mutableMonitor.value = RecordingMonitor()
             try {
                 ContextCompat.startForegroundService(context, Intent(context, RecordingService::class.java)
                     .setAction(START).putExtra(P90, calibration.p90Dbfs).putExtra(ROUTE, calibration.inputRoute))

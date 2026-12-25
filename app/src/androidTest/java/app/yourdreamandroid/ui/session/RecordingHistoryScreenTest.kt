@@ -30,9 +30,9 @@ class RecordingHistoryScreenTest {
                     onDelete = { deleted = it })
             }
         }
-        compose.onNodeWithText("세션 완료").performClick()
+        compose.onNodeWithText("녹음 완료").performClick()
         compose.onNodeWithText("코골이 의심 횟수 0건").assertExists()
-        compose.onNodeWithText("시간당 횟수 계산 불가").assertExists()
+        compose.onNodeWithText("시간당 횟수 데이터 부족 (최소 1시간 필요)").assertExists()
         compose.onNodeWithText("평균 반복 간격 계산 불가").assertExists()
         compose.onNodeWithText("기록 삭제").performScrollTo().performClick()
         compose.onNodeWithText("취소").performClick()

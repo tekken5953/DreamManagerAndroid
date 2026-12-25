@@ -11,20 +11,27 @@ class RecordingStatisticsTest {
         assertNull(empty.hourlyCount)
         assertNull(empty.averageIntervalMs)
         val single = RecordingStatistics.calculate(60_000, listOf(TimeSpan(1000, 2000)), emptyList())
-        assertEquals(60.0, single.hourlyCount!!, 0.001)
+        assertNull(single.hourlyCount)
         assertNull(single.averageIntervalMs)
     }
 
     @Test fun unionDurationAndGapFreeIntervals() {
         val a = TimeSpan(1000, 3000)
-        val stats = RecordingStatistics.calculate(360_000, listOf(
+        val stats = RecordingStatistics.calculate(3_600_000, listOf(
             TimeSpan(9000, 10_000), a, TimeSpan(2000, 4000), a, TimeSpan(12_000, 13_000),
         ), listOf(TimeSpan(5000, 6000)))
         assertEquals(4, stats.snoringCount)
         assertEquals(5000L, stats.snoringMs)
-        assertEquals(40.0, stats.hourlyCount!!, 0.001)
+        assertEquals(4.0, stats.hourlyCount!!, 0.001)
         assertEquals(2, stats.intervalCount)
         assertEquals(2000.0, stats.averageIntervalMs!!, 0.001)
+    }
+
+    @Test fun hourlyCountRequiresAnHourOfValidRecording() {
+        val events = listOf(TimeSpan(1000, 2000), TimeSpan(3000, 4000))
+        assertNull(RecordingStatistics.calculate(3_599_999, events, emptyList()).hourlyCount)
+        assertEquals(2.0, RecordingStatistics.calculate(3_600_000, events, emptyList()).hourlyCount!!, 0.001)
+        assertEquals(1.0, RecordingStatistics.calculate(7_200_000, events, emptyList()).hourlyCount!!, 0.001)
     }
 
     @Test fun allIntervalsCrossGaps() {

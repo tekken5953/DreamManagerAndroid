@@ -6,6 +6,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yourdreamandroid.R
 import app.yourdreamandroid.data.CalibrationStore
@@ -144,7 +147,7 @@ class EnvironmentScreenTest {
                 EnvironmentScreen(
                     state, model::measure, model::prepareInputCheck, model::advance,
                     model::cancelMeasurement, model::cancelInputCheck, {},
-                    onSave = { model.saveCalibration(store::save) },
+                    onSave = { model.saveCalibration(store::save, it) },
                 )
             }
         }
@@ -178,10 +181,17 @@ class EnvironmentScreenTest {
             assertEquals(-45.0, model.state.value.accepted[EnvironmentStage.Quiet]?.summary?.medianDbfs)
             assertEquals(-40.0, model.state.value.proposal?.p90Dbfs)
         }
-        click(R.string.environment_save)
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("35.0")
+        compose.onNodeWithText(string(R.string.environment_save)).performScrollTo().performClick()
         compose.waitUntil(5_000) { model.state.value.saveStatus == CalibrationSaveStatus.Saved }
         assertEquals(-34.0, runBlocking { store.saved.first() }?.entryDbfs)
         assertEquals(-37.0, runBlocking { store.saved.first() }?.exitDbfs)
+        val reference = runBlocking { store.saved.first() }?.splReference
+        assertEquals(35.0, reference?.referenceSplDb)
+        assertEquals(-40.0, reference?.referenceDbfs)
+        assertEquals(45.0, reference?.estimate(-30.0))
+        runBlocking { store.save(requireNotNull(Calibration.from(-40.0, "test:1"))) }
+        assertEquals(null, runBlocking { store.saved.first() }?.splReference)
     }
 
     private fun frames(level: Double, count: Int = 100) =

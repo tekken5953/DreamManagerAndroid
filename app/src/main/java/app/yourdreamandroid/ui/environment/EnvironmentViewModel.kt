@@ -10,6 +10,7 @@ import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.calibration.CalibrationFrame
 import app.yourdreamandroid.domain.calibration.CalibrationProblem
 import app.yourdreamandroid.domain.calibration.StageAnalysis
+import app.yourdreamandroid.domain.calibration.SplReference
 import app.yourdreamandroid.domain.calibration.analyzeStage
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -148,12 +149,17 @@ internal class EnvironmentViewModel(
         }
     }
 
-    fun saveCalibration(save: suspend (Calibration) -> Unit) {
+    fun saveCalibration(save: suspend (Calibration) -> Unit, referenceSplDb: Double? = null) {
         val current = mutableState.value
         if (current.stage != null || current.saveStatus == CalibrationSaveStatus.Saving ||
             current.saveStatus == CalibrationSaveStatus.Saved
         ) return
-        val calibration = current.proposal ?: return
+        val proposal = current.proposal ?: return
+        val reference = referenceSplDb?.let {
+            val median = current.accepted[EnvironmentStage.Bedtime]?.summary?.medianDbfs ?: return
+            SplReference.from(median, it) ?: return
+        }
+        val calibration = Calibration.from(proposal.p90Dbfs, proposal.inputRoute, reference) ?: return
         mutableState.value = current.copy(saveStatus = CalibrationSaveStatus.Saving)
         viewModelScope.launch {
             val status = try {

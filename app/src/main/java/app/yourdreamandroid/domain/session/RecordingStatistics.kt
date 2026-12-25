@@ -29,7 +29,7 @@ internal data class RecordingStatistics(
                 validMs = validMs,
                 snoringCount = spans.size,
                 snoringMs = duration,
-                hourlyCount = if (validMs > 0) spans.size * 3_600_000.0 / validMs else null,
+                hourlyCount = if (validMs >= 3_600_000) spans.size * 3_600_000.0 / validMs else null,
                 averageIntervalMs = if (validMs > 0 && intervals.isNotEmpty()) intervals.average() else null,
                 intervalCount = if (validMs > 0) intervals.size else 0,
             )

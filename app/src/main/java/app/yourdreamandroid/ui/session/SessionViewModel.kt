@@ -44,6 +44,7 @@ internal enum class DeleteStatus { Idle, Deleting, Deleted, Failed }
 
 class SessionViewModel(application: Application) : AndroidViewModel(application) {
     val state = RecordingService.state
+    internal val monitor = RecordingService.monitor
     private val repository = RecordingRepository.get(application)
     private val selectedId = MutableStateFlow<String?>(null)
     internal val history = repository.sessions().map { sessions -> sessions.filter { it.status != "RECORDING" } }.loaded()

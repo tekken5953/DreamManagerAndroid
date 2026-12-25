@@ -18,14 +18,32 @@ internal sealed interface StageAnalysis {
     data class Invalid(val problem: CalibrationProblem, val summary: LevelSummary? = null) : StageAnalysis
 }
 
-internal class Calibration private constructor(val p90Dbfs: Double, val inputRoute: String) {
+internal class SplReference private constructor(val referenceDbfs: Double, val referenceSplDb: Double) {
+    fun estimate(dbfs: Double): Double? = dbfs.takeIf { it > -120.0 && it < 0.0 }
+        ?.let { referenceSplDb + (it - referenceDbfs) }
+
+    companion object {
+        fun from(referenceDbfs: Double, referenceSplDb: Double): SplReference? =
+            if (referenceDbfs > -120.0 && referenceDbfs < 0.0 && referenceSplDb in 0.0..140.0) {
+                SplReference(referenceDbfs, referenceSplDb)
+            } else {
+                null
+            }
+    }
+}
+
+internal class Calibration private constructor(
+    val p90Dbfs: Double,
+    val inputRoute: String,
+    val splReference: SplReference?,
+) {
     val entryDbfs = p90Dbfs + 6
     val exitDbfs = entryDbfs - 3
 
     companion object {
-        fun from(p90Dbfs: Double, inputRoute: String): Calibration? =
+        fun from(p90Dbfs: Double, inputRoute: String, splReference: SplReference? = null): Calibration? =
             if (p90Dbfs >= -120.0 && p90Dbfs < -6.0 && inputRoute.isNotBlank()) {
-                Calibration(p90Dbfs, inputRoute)
+                Calibration(p90Dbfs, inputRoute, splReference)
             } else {
                 null
             }
