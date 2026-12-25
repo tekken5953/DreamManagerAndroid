@@ -15,6 +15,7 @@
     <string name="environment_spl_invalid">0~140 dB SPL 사이의 숫자와 유효한 마이크 입력이 필요합니다.</string>
     <string name="environment_measure">10초 측정 시작</string>
     <string name="environment_measuring">주변 소리 측정 중</string>
+    <string name="environment_progress_percent">%1$d%%</string>
     <string name="environment_stage_done">측정이 끝났습니다.</string>
     <string name="environment_next">다음 단계</string>
     <string name="environment_finish">측정 마치기</string>

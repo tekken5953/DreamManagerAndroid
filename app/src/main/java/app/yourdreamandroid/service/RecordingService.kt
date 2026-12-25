@@ -19,6 +19,8 @@ import app.yourdreamandroid.R
 import app.yourdreamandroid.audio.PcmCapture
 import app.yourdreamandroid.audio.PcmFrame
 import app.yourdreamandroid.audio.classifiedNoise
+import app.yourdreamandroid.domain.audio.PCM_FRAME_DURATION_MS
+import app.yourdreamandroid.domain.audio.PCM_FRAMES_PER_SECOND
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.session.SessionController
 import app.yourdreamandroid.domain.session.SessionEvent
@@ -35,6 +37,9 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+private const val CAPTURE_QUEUE_CAPACITY = 32
+private const val CHECKPOINT_FRAMES = PCM_FRAMES_PER_SECOND * 10
 
 internal class RecordingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -74,13 +79,14 @@ internal class RecordingService : Service() {
         frameCount.set(0)
         missingFrames.set(0)
         inferences.set(0)
-        val frames = Channel<PcmFrame>(32, BufferOverflow.DROP_OLDEST)
+        // 추론 지연으로 큐가 가득 차면 오래된 프레임을 제거하고 인덱스 차이로 누락 구간을 기록한다.
+        val frames = Channel<PcmFrame>(CAPTURE_QUEUE_CAPACITY, BufferOverflow.DROP_OLDEST)
         val repository = RecordingRepository.get(applicationContext)
         val id = UUID.randomUUID().toString()
         val startedAt = System.currentTimeMillis()
         val startedElapsed = SystemClock.elapsedRealtime()
         val captureFailed = AtomicBoolean()
-        processing = scope.launch {
+        processing = scope.launch(start = CoroutineStart.LAZY) {
             var created = false
             var completed = false
             try {
@@ -89,75 +95,109 @@ internal class RecordingService : Service() {
                 created = true
                 if (state.value == SessionState.Recording) {
                     capture = scope.launch(Dispatchers.IO) {
-                        try {
-                            val audioManager = getSystemService(AudioManager::class.java)
-                            PcmCapture().frames().collect { frame ->
-                                check(frame.inputRoute == calibration.inputRoute)
-                                val mode = audioManager.mode
-                                check(mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
-                                    "통화로 마이크 입력이 중단되었습니다."
-                                }
-                                mutableMonitor.value = mutableMonitor.value.append(
-                                    SystemClock.elapsedRealtime() - startedElapsed, frame.dbfs,
-                                )
-                                frames.send(frame)
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            captureFailed.set(true)
-                        } finally {
-                            frames.close()
-                        }
+                        captureFrames(calibration, frames, startedElapsed, captureFailed)
                     }
                     capture?.invokeOnCompletion { frames.close() }
                 } else {
                     frames.close()
                 }
-                var expectedIndex = 0L
-                frames.consumeAsFlow().onEach { frame ->
-                    val index = requireNotNull(frame.index)
-                    val gap = if (index > expectedIndex) RecordingGap(id, expectedIndex * 100, index * 100) else null
-                    missingFrames.addAndGet(index - expectedIndex)
-                    expectedIndex = index + 1
-                    val count = frameCount.incrementAndGet()
-                    if (gap != null || count % 100 == 0L) {
-                        repository.checkpoint(id, SystemClock.elapsedRealtime() - startedElapsed, count * 100, gap)
-                    }
-                }.classifiedNoise(applicationContext, calibration) { inferences.incrementAndGet() }
-                    .collect { result ->
-                        repository.save(RecordingEvent(id, result.span.start * 100, result.span.endExclusive * 100,
-                            result.type.name, result.peakDbfs, result.modelVersion, result.snoringScore),
-                            SystemClock.elapsedRealtime() - startedElapsed, frameCount.get() * 100)
-                    }
+                processFrames(calibration, frames, repository, id, startedElapsed)
                 completed = state.value == SessionState.Stopping && !captureFailed.get()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 completed = false
             } finally {
-                withContext(NonCancellable) {
-                    capture?.cancelAndJoin()
-                    capture = null
-                    try {
-                        if (created) repository.finish(id, SystemClock.elapsedRealtime() - startedElapsed,
-                            frameCount.get() * 100, System.currentTimeMillis(), completed)
-                        if (created && completed) completedId.value = id
-                    } catch (_: Exception) {
-                        completed = false
-                        try {
-                            repository.recover()
-                        } catch (_: Exception) {
-                            // 저장소가 복구되면 다음 기록 조회에서 다시 정리한다.
-                        }
-                    } finally {
-                        processing = null
-                        finishSession(completed)
-                    }
-                }
+                finalizeRecording(repository, id, startedElapsed, created, completed)
             }
         }
+        // 즉시 완료되는 작업도 processing이 할당된 뒤 종료 처리되도록 한다.
+        processing?.start()
     }
+
+    private suspend fun captureFrames(
+        calibration: Calibration,
+        frames: Channel<PcmFrame>,
+        startedElapsed: Long,
+        captureFailed: AtomicBoolean,
+    ) {
+        try {
+            val audioManager = getSystemService(AudioManager::class.java)
+            PcmCapture().frames().collect { frame ->
+                check(frame.inputRoute == calibration.inputRoute)
+                val mode = audioManager.mode
+                check(mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
+                    "통화로 마이크 입력이 중단되었습니다."
+                }
+                mutableMonitor.value = mutableMonitor.value.append(elapsedSince(startedElapsed), frame.dbfs)
+                frames.send(frame)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            captureFailed.set(true)
+        } finally {
+            frames.close()
+        }
+    }
+
+    private suspend fun processFrames(
+        calibration: Calibration,
+        frames: Channel<PcmFrame>,
+        repository: RecordingRepository,
+        id: String,
+        startedElapsed: Long,
+    ) {
+        var expectedIndex = 0L
+        frames.consumeAsFlow().onEach { frame ->
+            val index = requireNotNull(frame.index)
+            val gap = if (index > expectedIndex) RecordingGap(id, expectedIndex * PCM_FRAME_DURATION_MS, index * PCM_FRAME_DURATION_MS) else null
+            missingFrames.addAndGet(index - expectedIndex)
+            expectedIndex = index + 1
+            val count = frameCount.incrementAndGet()
+            if (gap != null || count % CHECKPOINT_FRAMES == 0L) {
+                repository.checkpoint(id, elapsedSince(startedElapsed), count * PCM_FRAME_DURATION_MS, gap)
+            }
+        }.classifiedNoise(applicationContext, calibration) { inferences.incrementAndGet() }
+            .collect { result ->
+                repository.save(
+                    RecordingEvent(id, result.span.start * PCM_FRAME_DURATION_MS, result.span.endExclusive * PCM_FRAME_DURATION_MS,
+                        result.type.name, result.peakDbfs, result.modelVersion, result.snoringScore),
+                    elapsedSince(startedElapsed), validRecordingMs(),
+                )
+            }
+    }
+
+    private suspend fun finalizeRecording(
+        repository: RecordingRepository,
+        id: String,
+        startedElapsed: Long,
+        created: Boolean,
+        completed: Boolean,
+    ) = withContext(NonCancellable) {
+        // 코루틴이 취소되더라도 마이크 해제와 세션 저장을 완료한다.
+        capture?.cancelAndJoin()
+        capture = null
+        var finished = completed
+        try {
+            if (created) repository.finish(id, elapsedSince(startedElapsed), validRecordingMs(), System.currentTimeMillis(), finished)
+            if (created && finished) completedId.value = id
+        } catch (_: Exception) {
+            finished = false
+            try {
+                repository.recover()
+            } catch (_: Exception) {
+                // 저장소가 복구되면 다음 기록 조회에서 다시 정리한다.
+            }
+        } finally {
+            processing = null
+            finishSession(finished)
+        }
+    }
+
+    private fun elapsedSince(startedElapsed: Long) = SystemClock.elapsedRealtime() - startedElapsed
+
+    private fun validRecordingMs() = frameCount.get() * PCM_FRAME_DURATION_MS
 
     private fun finishSession(completed: Boolean) {
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -225,7 +265,17 @@ internal class RecordingService : Service() {
 
         fun stop(context: Context) {
             if (state.value == SessionState.Recording) {
-                context.startService(Intent(context, RecordingService::class.java).setAction(STOP))
+                val intent = Intent(context, RecordingService::class.java).setAction(STOP)
+                try {
+                    context.startService(intent)
+                } catch (_: RuntimeException) {
+                    // 중지 명령 전달에 실패하면 서비스 종료 경로에서 자원을 해제한다.
+                    try {
+                        context.stopService(intent)
+                    } catch (_: RuntimeException) {
+                        // 서비스 상태를 임의로 변경하지 않고 다시 중지할 수 있게 한다.
+                    }
+                }
             }
         }
     }

@@ -1,10 +1,12 @@
 package app.yourdreamandroid.audio
 
 import android.content.Context
+import app.yourdreamandroid.domain.audio.PCM_FRAME_DURATION_MS
 import app.yourdreamandroid.domain.calibration.Calibration
 import app.yourdreamandroid.domain.detection.AudioClassifier
 import app.yourdreamandroid.domain.detection.ClassifiedNoise
 import app.yourdreamandroid.domain.detection.NoiseCandidateEvent
+import app.yourdreamandroid.domain.detection.SnoringPrediction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +22,8 @@ internal fun Flow<PcmFrame>.classifiedNoise(
 ): Flow<ClassifiedNoise> = flow {
     val classifier = try {
         YamnetAudioClassifier(context)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (_: Exception) {
         null
     } catch (_: LinkageError) {
@@ -47,15 +51,13 @@ internal fun Flow<NoiseCandidateEvent>.classifyNoise(
                         classifier.classify(event.samples)
                     }
                     onInference()
-                    val newStartMs = (event.newAudio.start - event.audio.start) * 100L
-                    val newEndMs = (event.newAudio.endExclusive - event.audio.start) * 100L
-                    val newScore = predictions.filter {
-                        it.offsetMs < newEndMs && it.offsetMs + it.durationMs > newStartMs
-                    }.maxOfOrNull { it.score }
+                    val newScore = event.scoreForNewAudio(predictions)
                     if (newScore != null) score = maxOf(score ?: 0f, newScore)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    failed = true
+                } catch (_: LinkageError) {
                     failed = true
                 }
             }
@@ -69,4 +71,12 @@ internal fun Flow<NoiseCandidateEvent>.classifyNoise(
             }
         }
     }
+}
+
+private fun NoiseCandidateEvent.Window.scoreForNewAudio(predictions: List<SnoringPrediction>): Float? {
+    // 분석 창 내부에서 새 오디오 구간과 겹치는 예측만 점수 집계에 반영한다.
+    val newStartMs = (newAudio.start - audio.start) * PCM_FRAME_DURATION_MS
+    val newEndMs = (newAudio.endExclusive - audio.start) * PCM_FRAME_DURATION_MS
+    return predictions.filter { it.offsetMs < newEndMs && it.offsetMs + it.durationMs > newStartMs }
+        .maxOfOrNull { it.score }
 }

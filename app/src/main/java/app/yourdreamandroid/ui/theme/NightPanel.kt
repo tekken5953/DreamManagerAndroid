@@ -1,36 +1,51 @@
 package app.yourdreamandroid.ui.theme
 
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.yourdreamandroid.R
 
 @Composable
-internal fun NightHeading(title: String) {
+internal fun NightHeading(
+    title: String,
+    @DrawableRes icon: Int = R.drawable.ic_night,
+    onBack: (() -> Unit)? = null,
+    backEnabled: Boolean = true,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Canvas(Modifier.size(48.dp)) {
-            val unit = size.width / 48f
-            val moon = Path().apply { addOval(Rect(3 * unit, 9 * unit, 36 * unit, 42 * unit)) }
-            val shadow = Path().apply { addOval(Rect(12 * unit, 3 * unit, 43 * unit, 33 * unit)) }
-            drawPath(Path.combine(PathOperation.Difference, moon, shadow), Lavender)
-            drawCircle(Moonlight, 1.7f * unit, Offset(37 * unit, 9 * unit))
-            drawCircle(Lavender, unit, Offset(44 * unit, 21 * unit))
+        if (onBack != null) {
+            IconButton(onClick = onBack, enabled = backEnabled, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.history_back),
+                    modifier = Modifier.size(25.dp))
+            }
+        } else {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(25.dp))
+                }
+            }
         }
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
     }
 }
 
@@ -38,9 +53,10 @@ internal fun NightHeading(title: String) {
 internal fun NightPanel(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }

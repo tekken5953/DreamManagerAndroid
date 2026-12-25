@@ -7,6 +7,8 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.RequiresPermission
+import app.yourdreamandroid.domain.audio.PCM_FRAMES_PER_SECOND
+import app.yourdreamandroid.domain.audio.PCM_SAMPLE_RATE_HZ
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,11 +20,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 
-internal const val PCM_FRAMES_PER_SECOND = 10
+private const val INPUT_TIMEOUT_MS = 3_000L
+private const val READ_RETRY_MS = 5L
 
 internal data class PcmFrame(val samples: ShortArray, val dbfs: Double, val inputRoute: String?, val index: Long? = null)
 
-internal class PcmCapture(private val sampleRateHz: Int = 16_000) {
+internal class PcmCapture(private val sampleRateHz: Int = PCM_SAMPLE_RATE_HZ) {
     private val captureLock = Mutex()
 
     init {
@@ -91,14 +94,14 @@ internal class PcmCapture(private val sampleRateHz: Int = 16_000) {
 
     private suspend fun readFrame(recorder: AudioRecord, samples: ShortArray) {
         var offset = 0
-        val deadline = SystemClock.elapsedRealtime() + 3_000
+        val deadline = SystemClock.elapsedRealtime() + INPUT_TIMEOUT_MS
         while (offset < samples.size) {
             currentCoroutineContext().ensureActive()
             check(SystemClock.elapsedRealtime() < deadline) { "마이크 입력이 중단되었습니다." }
             // 부분 읽기는 이어 붙이고, 입력이 없으면 취소 가능한 대기를 한다.
             val count = recorder.read(samples, offset, samples.size - offset, AudioRecord.READ_NON_BLOCKING)
             check(count >= 0) { "마이크 입력을 읽지 못했습니다: $count" }
-            if (count == 0) delay(5) else offset += count
+            if (count == 0) delay(READ_RETRY_MS) else offset += count
         }
     }
 }

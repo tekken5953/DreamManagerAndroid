@@ -1,5 +1,7 @@
 package app.yourdreamandroid.domain.session
 
+import app.yourdreamandroid.domain.audio.PCM_FRAMES_PER_SECOND
+
 internal data class RecordingMonitor(
     val elapsedMs: Long = 0,
     val levels: List<Double> = emptyList(),
@@ -10,6 +12,6 @@ internal data class RecordingMonitor(
     )
 
     companion object {
-        const val HISTORY_SIZE = 120
+        const val HISTORY_SIZE = 12 * PCM_FRAMES_PER_SECOND
     }
 }

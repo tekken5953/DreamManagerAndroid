@@ -29,6 +29,18 @@ class CalibrationTest {
         assertNull(Calibration.from(Double.NaN, "test:1"))
     }
 
+    @Test
+    fun partiallyUnknownInputRoutesInvalidateEveryStage() {
+        for (finalStage in listOf(false, true)) {
+            for (unknownRoute in listOf(null, "", " ")) {
+                val frames = listOf(frame(-40.0), frame(-40.0).copy(inputRoute = unknownRoute))
+                val invalid = analyzeStage(frames, finalStage) as StageAnalysis.Invalid
+                assertEquals(CalibrationProblem.InputUnknown, invalid.problem)
+                assertEquals(LevelSummary(-40.0, -40.0), invalid.summary)
+            }
+        }
+    }
+
     private fun assertProblem(expected: CalibrationProblem, frames: List<CalibrationFrame>) {
         assertEquals(expected, (analyzeStage(frames, finalStage = true) as StageAnalysis.Invalid).problem)
     }

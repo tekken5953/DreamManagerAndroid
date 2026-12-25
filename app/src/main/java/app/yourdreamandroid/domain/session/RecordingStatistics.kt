@@ -1,5 +1,7 @@
 package app.yourdreamandroid.domain.session
 
+import java.util.concurrent.TimeUnit
+
 internal data class TimeSpan(val startMs: Long, val endMs: Long)
 
 internal data class RecordingStatistics(
@@ -13,26 +15,36 @@ internal data class RecordingStatistics(
     companion object {
         fun calculate(validMs: Long, snoring: List<TimeSpan>, gaps: List<TimeSpan>): RecordingStatistics {
             val spans = snoring.filter { it.endMs > it.startMs }.distinct().sortedBy { it.startMs }
+            val intervals = validIntervals(spans, gaps)
+            val hourMs = TimeUnit.HOURS.toMillis(1)
+            return RecordingStatistics(
+                validMs = validMs,
+                snoringCount = spans.size,
+                snoringMs = unionDuration(spans),
+                hourlyCount = if (validMs >= hourMs) spans.size * hourMs.toDouble() / validMs else null,
+                averageIntervalMs = if (validMs > 0 && intervals.isNotEmpty()) intervals.average() else null,
+                intervalCount = if (validMs > 0) intervals.size else 0,
+            )
+        }
+
+        private fun unionDuration(spans: List<TimeSpan>): Long {
+            // 이미 계산한 구간과 겹치는 시간을 제외해 누적 지속 시간의 중복 합산을 방지한다.
             var duration = 0L
             var end = 0L
             for (span in spans) {
                 duration += (span.endMs - maxOf(end, span.startMs)).coerceAtLeast(0)
                 end = maxOf(end, span.endMs)
             }
-            val intervals = spans.zipWithNext().mapNotNull { (previous, next) ->
+            return duration
+        }
+
+        private fun validIntervals(spans: List<TimeSpan>, gaps: List<TimeSpan>): List<Long> =
+            spans.zipWithNext().mapNotNull { (previous, next) ->
                 val interval = next.startMs - previous.startMs
+                // 녹음 누락 구간을 가로지르는 이벤트 간격은 통계에서 제외한다.
                 interval.takeIf {
                     it > 0 && gaps.none { gap -> gap.startMs < next.startMs && gap.endMs > previous.startMs }
                 }
             }
-            return RecordingStatistics(
-                validMs = validMs,
-                snoringCount = spans.size,
-                snoringMs = duration,
-                hourlyCount = if (validMs >= 3_600_000) spans.size * 3_600_000.0 / validMs else null,
-                averageIntervalMs = if (validMs > 0 && intervals.isNotEmpty()) intervals.average() else null,
-                intervalCount = if (validMs > 0) intervals.size else 0,
-            )
-        }
     }
 }

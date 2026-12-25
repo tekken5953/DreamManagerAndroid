@@ -35,6 +35,7 @@ internal class NoiseCandidateExtractor(
 ) {
     private data class Frame(val index: Long, val dbfs: Double, val samples: ShortArray)
 
+    // 진입이 확정되기 전 연속 초과 프레임과 프리롤을 함께 보존한다.
     private val historyLimit = Math.addExact(settings.preRollFrames, settings.entryFrames - 1)
     private val history = ArrayDeque<Frame>()
     private var consecutiveEntry = 0
@@ -63,20 +64,24 @@ internal class NoiseCandidateExtractor(
         val frame = Frame(index, dbfs, samples)
         val candidate = active
         if (candidate == null) {
-            consecutiveEntry = if (dbfs > entryDbfs) consecutiveEntry + 1 else 0
-            if (consecutiveEntry == settings.entryFrames) {
-                val opened = ActiveCandidate(index - settings.entryFrames + 1)
-                active = opened
-                history.forEach { opened.append(it, this) }
-                opened.append(frame, this)
-            }
-        } else if (candidate.accept(frame, this)) {
+            considerEntry(frame, this)
+        } else if (candidate.shouldFinishAfter(frame, this)) {
             addAll(finishCandidate())
         }
 
         if (historyLimit > 0) {
             if (history.size == historyLimit) history.removeFirst()
             history.addLast(frame)
+        }
+    }
+
+    private fun considerEntry(frame: Frame, events: MutableList<NoiseCandidateEvent>) {
+        consecutiveEntry = if (frame.dbfs > entryDbfs) consecutiveEntry + 1 else 0
+        if (consecutiveEntry == settings.entryFrames) {
+            val opened = ActiveCandidate(frame.index - settings.entryFrames + 1)
+            active = opened
+            history.forEach { opened.append(it, events) }
+            opened.append(frame, events)
         }
     }
 
@@ -102,7 +107,7 @@ internal class NoiseCandidateExtractor(
 
         val bufferedFrameCount: Int get() = window.size + trailing.size
 
-        fun accept(frame: Frame, events: MutableList<NoiseCandidateEvent>): Boolean {
+        fun shouldFinishAfter(frame: Frame, events: MutableList<NoiseCandidateEvent>): Boolean {
             if (frame.dbfs < exitDbfs) {
                 // 종료가 확정될 때까지 낮은 프레임을 보류하고, 짧은 공백인 경우에만 합친다.
                 trailing.addLast(frame)

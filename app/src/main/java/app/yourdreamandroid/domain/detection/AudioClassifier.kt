@@ -1,6 +1,5 @@
 package app.yourdreamandroid.domain.detection
 
-internal const val AUDIO_SAMPLE_RATE_HZ = 16_000
 internal const val SNORING_SCORE_THRESHOLD = 0.5f
 
 /** 모델 점수는 코골이 의심 소리를 판정하는 데 사용한다. */

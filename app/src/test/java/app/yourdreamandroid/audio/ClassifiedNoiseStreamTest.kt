@@ -61,6 +61,30 @@ class ClassifiedNoiseStreamTest {
     }
 
     @Test
+    fun nativeInferenceFailurePreservesCandidateAndResetsForNextCandidate() = runBlocking {
+        var calls = 0
+        val classifier = object : AudioClassifier {
+            override val modelVersion = "test"
+            override fun classify(samples: ShortArray): List<SnoringPrediction> {
+                if (calls++ == 0) throw UnsatisfiedLinkError("inference unavailable")
+                return listOf(SnoringPrediction(0, 975, 0.8f))
+            }
+            override fun close() = Unit
+        }
+        val events = listOf(
+            NoiseCandidateEvent.Window(0, FrameSpan(0, 2), FrameSpan(0, 2), ShortArray(3200)),
+            NoiseCandidateEvent.Completed(FrameSpan(0, 2), -15.0),
+            NoiseCandidateEvent.Window(10, FrameSpan(10, 12), FrameSpan(10, 12), ShortArray(3200)),
+            NoiseCandidateEvent.Completed(FrameSpan(10, 12), -20.0),
+        )
+        val results = events.asFlow().classifyNoise(classifier).toList()
+        assertEquals(2, results.size)
+        assertNull(results[0].snoringScore)
+        assertEquals(NoiseType.UNCLASSIFIED, results[0].type)
+        assertEquals(NoiseType.SUSPECTED_SNORING, results[1].type)
+    }
+
+    @Test
     fun candidateAtThresholdIsSuspectedSnoring() = runBlocking {
         val classifier = object : AudioClassifier {
             override val modelVersion = "test"

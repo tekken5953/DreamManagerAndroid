@@ -1,5 +1,7 @@
 package app.yourdreamandroid.audio
 
+import app.yourdreamandroid.domain.audio.PCM16_SCALE
+import app.yourdreamandroid.domain.audio.MIN_DBFS
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -14,6 +16,7 @@ internal fun pcm16Dbfs(samples: ShortArray): Double {
     }
 
     val rms = sqrt(squaredSum / samples.size)
-    // 로그를 취하기 전에 하한을 두어 무음을 -120 dBFS로 표시한다.
-    return 20.0 * log10((rms / 32768.0).coerceAtLeast(1e-6))
+    // 무음의 로그 계산을 피하고 나머지 값도 표시 범위의 하한으로 제한한다.
+    if (rms == 0.0) return MIN_DBFS
+    return (20.0 * log10(rms / PCM16_SCALE)).coerceAtLeast(MIN_DBFS)
 }
