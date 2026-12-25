@@ -81,6 +81,12 @@ adb -d install -r app/build/outputs/apk/debug/app-debug.apk
 
 기기 테스트는 연결된 Android 기기 또는 에뮬레이터에서 실행합니다. 상세 빌드 환경 설정과 ADB를 이용한 재검증 절차는 [PROGRESS_ISSUE.md](PROGRESS_ISSUE.md)를 참고하세요.
 
+### CI 자동 검증
+
+[Android CI](.github/workflows/android-ci.yml)는 main 브랜치에 대한 push, pull request 및 GitHub Actions의 수동 실행에서 단위 테스트, 디버그 앱·기기 테스트 APK 빌드, API 34 에뮬레이터 기기 테스트를 수행합니다. Actions의 `Android CI` 실행 상세에서 결과를 확인하고 `android-test-reports` 아티팩트를 내려받을 수 있습니다.
+
+동일한 변경 사항의 CI가 통과하면 해당 검증의 로컬 중복 실행을 생략할 수 있습니다. 최초 CI 실행 전에는 GitHub Actions 사용 가능 여부와 무료 실행 할당량을 확인합니다. 실제 휴대폰의 마이크, 장시간 녹음 및 별도 인자가 필요한 테스트 시나리오는 기존 기기 검증 절차를 따릅니다.
+
 ## 개발 현황
 
 2026년 12월 26일 기준으로 기본 감지·기록·통계 기능과 UI/UX 개선, 음압 추정 기능을 구현했습니다. 권한 요청과 화면 이동을 개선하고 오디오 처리, Compose 화면, ViewModel, 녹음 서비스 및 저장 계층의 책임을 분리했습니다. 환경 측정 입력 경로 검증과 추론 오류 처리도 보완했습니다.
