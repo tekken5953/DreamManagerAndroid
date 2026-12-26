@@ -3,10 +3,13 @@ package app.yourdreamandroid.ui.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import app.yourdreamandroid.data.RecordingSession
 import app.yourdreamandroid.domain.session.RecordingStatistics
 import app.yourdreamandroid.ui.theme.YourDreamAndroidTheme
@@ -40,7 +43,8 @@ class RecordingHistoryScreenTest {
         compose.onNodeWithText("기록 삭제").performScrollTo().performClick()
         compose.onNodeWithText("삭제").performClick()
         assertEquals(session.id, deleted)
-        compose.onNodeWithText("뒤로").performClick()
+        compose.onNode(hasScrollAction()).performScrollToIndex(0)
+        compose.onNodeWithContentDescription("뒤로").performClick()
         compose.onNodeWithText("녹음 기록").assertExists()
     }
 }
