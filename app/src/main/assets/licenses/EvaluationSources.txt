@@ -1,0 +1,48 @@
+수면 매니저 — 소음 분류 예비 평가 자료
+
+Freesound 공개 음원 23개(코골이 8개, 비대상 소음 15개)를 2026년 12월 개발 검증에 사용했습니다. 평가용 음원은 16kHz 모노 PCM16으로 변환했으며 음량 정규화는 하지 않았습니다. 음원 자체는 앱에 포함되어 있지 않습니다.
+
+CC BY 4.0
+Breathing and Snoring — naturenotesuk (761638)
+https://freesound.org/people/naturenotesuk/sounds/761638/
+https://creativecommons.org/licenses/by/4.0/
+변경 사항: 공개 재생용 음원을 평가용 16kHz 모노 PCM16으로 변환했습니다.
+
+CC0 — 확인된 원본
+Man snoring — dmsoler (739758)
+https://freesound.org/people/dmsoler/sounds/739758/
+SNORING.m4a — jshine7 (458548)
+https://freesound.org/people/jshine7/sounds/458548/
+Electric machine engine, rumble, large air-conditioner — kentspublicdomain (328175)
+https://freesound.org/people/kentspublicdomain/sounds/328175/
+Crowd/Mob/Riot Noise (Voices Only) — FillMat (384401)
+https://freesound.org/people/FillMat/sounds/384401/
+Busy Room Ambience — Breviceps (457043)
+https://freesound.org/people/Breviceps/sounds/457043/
+Rain sounds — arczi19 (408806)
+https://freesound.org/people/arczi19/sounds/408806/
+408806은 앞부분 약 22분을 사용했습니다.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+기존 평가 기록상 CC0 — 개별 원본 재확인 대기
+코골이
+https://freesound.org/s/851240/
+https://freesound.org/s/414556/
+https://freesound.org/s/768329/
+https://freesound.org/s/490902/
+https://freesound.org/s/512982/
+
+비대상 소음
+https://freesound.org/s/195969/
+https://freesound.org/s/513954/
+https://freesound.org/s/553844/
+https://freesound.org/s/561013/
+https://freesound.org/s/579571/
+https://freesound.org/s/584879/
+https://freesound.org/s/592791/
+https://freesound.org/s/698061/
+https://freesound.org/s/806703/
+https://freesound.org/s/843484/
+https://freesound.org/s/876328/
+
+위 16개는 11번 평가 당시 기록상 CC0였으며 현재 원본 페이지 및 제작자 재확인이 필요합니다.

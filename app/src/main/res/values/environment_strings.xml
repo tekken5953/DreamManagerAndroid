@@ -7,12 +7,6 @@
     <string name="environment_equipment_instructions">평소 취침 중 사용하는 기기를 켜고 10초 동안 측정합니다. 사용하는 기기가 없으면 건너뛰세요.</string>
     <string name="environment_bedtime">최종 취침 상태</string>
     <string name="environment_bedtime_instructions">창문과 문을 비롯해 실제 취침 때와 같은 상태로 맞춘 뒤 10초 동안 측정합니다.</string>
-    <string name="environment_spl_measure_notice">음압 추정값을 사용하려면 같은 위치의 외부 소음계로도 10초간 측정한 대표 dB SPL 값(Z 가중 또는 무가중)을 메모하세요. 일정한 소리에서 측정하세요.</string>
-    <string name="environment_spl_title">음압 보정 (선택)</string>
-    <string name="environment_spl_instructions">최종 취침 환경을 측정할 때 외부 소음계로 확인한 대표 음압을 입력하세요. 비워 두면 dBFS만 표시합니다.</string>
-    <string name="environment_spl_label">기준 음압 (dB SPL)</string>
-    <string name="environment_spl_example">예: 35.0</string>
-    <string name="environment_spl_invalid">0~140 dB SPL 사이의 숫자와 유효한 마이크 입력이 필요합니다.</string>
     <string name="environment_measure">10초 측정 시작</string>
     <string name="environment_measuring">주변 소리 측정 중</string>
     <string name="environment_progress_percent">%1$d%%</string>
@@ -23,11 +17,19 @@
     <string name="environment_cancel">측정 취소</string>
     <string name="environment_skip">건너뛰기</string>
     <string name="environment_check_input">마이크 입력 확인</string>
-    <string name="environment_input_check_instructions">아래 마이크 버튼을 누른 뒤 3초 안에 가볍게 손뼉을 쳐 보세요. 다시 누르면 측정을 취소할 수 있습니다. 이 소리는 환경 측정에 포함되지 않습니다.</string>
-    <string name="environment_record_start">녹음 시작</string>
-    <string name="environment_record_cancel">녹음 취소</string>
+    <string name="environment_preparation">준비 단계</string>
+    <string name="environment_input_check_instructions">마이크가 소리에 반응하는지 먼저 확인합니다. 입력 확인을 시작한 뒤 3초 안에 가볍게 손뼉을 쳐 보세요. 결과를 확인한 뒤 10초 환경 측정으로 이동할 수 있습니다. 손뼉 소리는 환경 측정에 포함되지 않습니다.</string>
+    <string name="environment_record_start">3초 입력 확인 시작</string>
+    <string name="environment_record_cancel">입력 확인 취소</string>
+    <string name="environment_skip_input_check">입력 확인 건너뛰기</string>
     <string name="environment_clap_now">마이크 입력 확인 중입니다. 지금 가볍게 손뼉을 쳐 보세요.</string>
-    <string name="environment_input_peak">입력 확인 중 최대 음량: %1$.1f dBFS. 환경 측정에는 포함하지 않습니다.</string>
+    <string name="environment_input_check_success">마이크 입력 확인 완료</string>
+    <string name="environment_input_check_success_notice">주변 소리보다 크게 변한 음량을 감지했습니다. 주변이 조용해지면 환경 측정으로 이동하세요.</string>
+    <string name="environment_input_check_failed">마이크 입력 확인 실패</string>
+    <string name="environment_input_response_too_small">주변 소리는 감지했지만 뚜렷한 음량 변화가 없었습니다. 입력 확인을 다시 시작한 후 가볍게 손뼉을 쳐 보세요.</string>
+    <string name="environment_continue_to_measurement">환경 측정으로 이동</string>
+    <string name="environment_retry_input_check">입력 확인 다시 시도</string>
+    <string name="environment_input_peak">확인한 최대 음량: %1$.1f dBFS. 환경 측정에는 포함하지 않습니다.</string>
     <string name="environment_no_input">마이크 신호가 감지되지 않았습니다. 마이크가 가려져 있거나 음소거되어 있지 않은지 확인하고 다시 측정하세요.</string>
     <string name="environment_input_error">마이크를 읽지 못했습니다. 권한과 다른 앱의 마이크 사용 여부를 확인하고 다시 측정하세요.</string>
     <string name="environment_finished">환경 측정을 마쳤습니다.</string>
@@ -46,6 +48,6 @@
     <string name="environment_restart">처음부터 다시 측정</string>
     <string name="environment_save">이 기준 저장</string>
     <string name="environment_saving">보정 기준 저장 중</string>
-    <string name="environment_calibration_saved">보정 기준을 저장했습니다.</string>
+    <string name="environment_saved_go_home">저장 완료 · 홈으로 이동</string>
     <string name="environment_save_error">저장하지 못했습니다. 다시 시도하세요.</string>
 </resources>

@@ -1,4 +1,4 @@
-# YourDreamAndroid
+# 수면 매니저
 
 취침 중 주변 소리를 기기에서 분석하고 코골이 의심 소음과 녹음 통계를 확인할 수 있는 Android 앱입니다. 사용자가 녹음을 시작하면 화면을 잠근 상태에서도 소리를 분석합니다.
 
@@ -6,7 +6,7 @@
 
 - **최초 실행 권한 안내** — 필수 마이크 권한과 선택 알림 권한을 구분해 요청합니다. 마이크 권한을 허용하면 앱을 이용할 수 있습니다.
 - **녹음 환경 설정** — 조용한 상태, 선풍기·공조기 작동 상태, 최종 취침 환경을 측정해 감지 기준을 설정합니다.
-- **실시간 음량 확인** — 최근 12초의 dBFS 그래프와 녹음 경과 시간을 제공합니다. 외부 소음계로 기준 음압을 입력하면 추정 dB SPL을 함께 표시합니다.
+- **실시간 음량 확인** — 최근 12초의 dBFS 그래프와 녹음 경과 시간을 제공합니다.
 - **백그라운드 녹음** — 마이크 포그라운드 서비스를 이용해 화면이 꺼져도 분석을 계속합니다. 앱에서 녹음을 종료할 수 있으며, 알림을 허용하면 알림에서도 종료할 수 있습니다.
 - **온디바이스 소음 분류** — 내장 YAMNet 모델로 코골이 의심 소리를 감지하고 그 외 소리는 미분류 소음으로 처리합니다.
 - **녹음 기록 및 통계** — 유효 녹음 시간, 누락 시간, 코골이 의심 횟수, 누적 지속 시간, 시간당 횟수, 평균 반복 간격을 확인하고 기록을 삭제할 수 있습니다. 시간당 횟수는 유효 녹음 1시간 이상부터 표시합니다.
@@ -16,7 +16,7 @@
 
 1. 앱을 실행하고 **권한 요청**을 누릅니다. 마이크 권한은 필수이며, Android 13 이상에서 요청하는 알림 권한은 선택입니다.
 2. 휴대폰을 실제 취침 위치에 두고 **녹음 환경 설정**에서 단계를 측정합니다. 사용하지 않는 팬·공조기 측정 단계는 건너뛸 수 있습니다.
-3. 외부 소음계로 같은 위치의 기준 음압을 측정했다면 최종 측정 후 음압 보정값을 선택적으로 입력합니다. 설정을 저장합니다.
+3. 최종 환경 측정 결과와 감지 기준을 확인한 뒤 설정을 저장합니다.
 4. **수면 녹음 시작**을 눌러 녹음 준비 화면으로 이동한 뒤 **녹음 시작**을 누릅니다. 환경 설정을 완료하기 전에 수면 녹음 시작을 누르면 안내 메시지가 표시됩니다. 실시간 그래프를 확인하고 필요하면 잠금 화면 제어를 위한 알림 권한을 허용합니다.
 5. 앱 또는 알림에서 **녹음 종료**를 누르면 결과를 확인할 수 있습니다. **녹음 기록**에서 이전 결과를 다시 조회할 수 있습니다.
 
@@ -38,7 +38,7 @@
 ### 프로젝트 구조
 
 ```text
-app/src/main/java/app/yourdreamandroid/
+app/src/main/java/app/sleepmanager/
 ├── audio/       # PCM 캡처, 음량 계산, 후보 추출 및 모델 추론
 ├── domain/      # 환경 보정, 분류 판정, 세션 상태 및 통계
 ├── data/        # Room Entity, DAO, Database, Repository 및 DataStore 설정
@@ -50,7 +50,7 @@ app/src/main/java/app/yourdreamandroid/
 
 100ms PCM 프레임마다 RMS를 계산하고 dBFS로 변환합니다. 최종 취침 환경의 90백분위수(P90)에 6dB를 더한 값을 감지 시작 기준으로 사용하며, 시작 기준보다 3dB 낮은 값을 감지 종료 기준으로 사용합니다. 소음 후보를 추출한 후 YAMNet의 코골이 점수가 0.5 이상일 때 코골이 의심으로 분류합니다.
 
-음압 추정값은 외부 소음계로 측정한 기준과 현재 dBFS의 변화량을 이용합니다. 기준 음압 보정 전에는 dBFS로 음량을 표시합니다.
+dBFS는 마이크의 디지털 입력 크기를 나타냅니다. 0에 가까울수록 입력이 강하며 기기별 마이크 감도에 따라 측정값이 달라질 수 있습니다.
 
 ## 개발 및 실행
 
@@ -89,11 +89,11 @@ adb -d install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 개발 현황
 
-2026년 12월 26일 기준으로 기본 감지·기록·통계 기능과 UI/UX 개선, 음압 추정 기능을 구현했습니다. 권한 요청과 화면 이동을 개선하고 오디오 처리, Compose 화면, ViewModel, 녹음 서비스 및 저장 계층의 책임을 분리했습니다. 환경 측정 입력 경로 검증과 추론 오류 처리도 보완했습니다.
+2026년 12월 27일 기준으로 기본 감지·기록·통계 기능과 UI/UX 개선을 구현했습니다. 권한 요청과 화면 이동을 개선하고 오디오 처리, Compose 화면, ViewModel, 녹음 서비스 및 저장 계층의 책임을 분리했습니다. 환경 측정 입력 경로 검증과 추론 오류 처리도 보완했으며 음량 표시는 dBFS로 통일했습니다.
 
-- 단위 테스트 33개와 최신 디버그 빌드 통과
+- SELF-05 관련 선별 단위 테스트 26개와 최신 디버그·기기 테스트 APK 빌드 통과
 - Galaxy S24 API 34 에뮬레이터의 화면 꺼짐 10분 연속 녹음, 권한 회수, 통화, 저장 오류 및 중단 복구 검증 통과
-- 음압 보정·표시 관련 기기 테스트 5개 통과
+- dBFS 표시 및 보정 저장 화면의 기기 확인 필요
 - 최근 권한 안내, 화면 이동 및 리팩터링 변경 사항의 기기 확인 필요
 - 실제 휴대폰 8시간 야간 녹음 및 감지·누락·오탐 검증 진행 중
 
@@ -101,5 +101,9 @@ adb -d install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 포함 리소스
 
-- YAMNet 모델 — [Apache License 2.0](app/src/main/assets/yamnet/LICENSE.txt)
-- Pretendard 글꼴 — [SIL Open Font License](app/src/main/assets/licenses/Pretendard-OFL.txt)
+- YAMNet (classification:1, Google MediaPipe) — [모델 원본](https://huggingface.co/litert-community/MediaPipe-AudioClassifier-YAMNet), [AudioSet 학습 자료](https://research.google.com/audioset/), [Apache License 2.0 원문](app/src/main/assets/yamnet/LICENSE.txt).
+- Pretendard Regular 1.3.9 (길형진) — [원본 배포](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9), [SIL OFL 1.1 원문](app/src/main/assets/licenses/Pretendard-OFL.txt).
+- 배포 라이브러리 — [사용 라이브러리·라이선스 및 저작권 고지](app/src/main/assets/licenses/ThirdPartyNotices.txt).
+- 개발 단계 평가 자료 — [Freesound 음원 23개 출처](app/src/main/assets/licenses/EvaluationSources.txt). [Breathing and Snoring — naturenotesuk](https://freesound.org/people/naturenotesuk/sounds/761638/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))은 평가용 16kHz 모노 PCM16으로 변환했습니다.
+
+앱의 홈 하단 **앱 정보**에서 자료 출처와 오프라인 라이선스 원문을 확인할 수 있습니다.

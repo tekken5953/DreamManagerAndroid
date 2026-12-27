@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "app.yourdreamandroid"
+    namespace = "app.sleepmanager"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "app.yourdreamandroid"
+        applicationId = "app.sleepmanager"
         minSdk = 28
         targetSdk = 37
         versionCode = 1

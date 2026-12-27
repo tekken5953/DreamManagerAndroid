@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "YourDreamAndroid"
+rootProject.name = "SleepManager"
 include(":app")
  
