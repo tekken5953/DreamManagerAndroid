@@ -220,7 +220,7 @@ internal fun SleepManagerScreen(
                     RecordingHistoryScreen(history, selectedRecord, detail, { selectedRecord = it }, closeHistory,
                         modifier = pageModifier, deleteStatus = deleteStatus,
                         onDelete = viewModel::deleteRecord,
-                        clips = { ClipPanel(it, viewModel.clipPlayback) })
+                        clips = { ClipPanel(it, viewModel.clipPlayback, historyDetail = true) })
                 }
                 MainPage.Environment -> {
                     val environmentState by environment.state.collectAsStateWithLifecycle()

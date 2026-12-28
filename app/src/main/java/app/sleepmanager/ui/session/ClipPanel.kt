@@ -24,7 +24,7 @@ import app.sleepmanager.domain.detection.NoiseType
 import app.sleepmanager.ui.theme.NightPanel
 
 @Composable
-internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
+internal fun ClipPanel(result: SessionResult, playback: ClipPlayback, historyDetail: Boolean = false) {
     val state by playback.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var filter by rememberSaveable(result.session.id) { mutableStateOf<NoiseType?>(null) }
@@ -70,14 +70,26 @@ internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
             Text(stringResource(if (result.session.clipsEnabled) R.string.clip_list_empty else R.string.clip_list_disabled))
         } else {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (type in listOf(null) + NoiseType.entries) {
+                val filters = if (historyDetail) listOf(null, NoiseType.UNCLASSIFIED,
+                    NoiseType.SUSPECTED_SNORING, NoiseType.SUSPECTED_SLEEP_TALKING)
+                else listOf(null) + NoiseType.entries
+                for (type in filters) {
                     FilterChip(selected = filter == type, onClick = { playback.stop(); filter = type },
                         label = { Text(stringResource(clipTypeLabel(type))) })
                 }
             }
             val visible = result.clips.filtered(filter)
             if (visible.isEmpty()) Text(stringResource(R.string.clip_list_empty))
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (historyDetail) {
+                Column {
+                    for (item in visible) {
+                        key(item.clip.fileName) {
+                            HorizontalDivider()
+                            ClipRow(item, state, playback, onDelete = { deleting = item })
+                        }
+                    }
+                }
+            } else BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = if (maxWidth >= 276.dp * LocalDensity.current.fontScale) 2 else 1
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (row in visible.chunked(columns)) {
@@ -94,6 +106,40 @@ internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
             }
         }
         if (state.failed) Text(stringResource(R.string.clip_action_failed), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+private fun ClipRow(
+    item: ClipItem,
+    state: ClipPlaybackState,
+    playback: ClipPlayback,
+    onDelete: () -> Unit,
+) {
+    val clip = item.clip
+    val playing = state.name == clip.fileName && state.playing
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledIconButton(
+            onClick = { playback.toggle(item) },
+            enabled = state.deleting == null,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.primaryContainer, contentColor = colors.primary),
+        ) {
+            Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                stringResource(if (playing) R.string.clip_pause else R.string.clip_play))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(clipTitle(item), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.clip_summary, recordingTime(clip.startMs, R.string.clip_time),
+                (clip.audioEndMs - clip.audioStartMs) / 1000.0),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        IconButton(onClick = onDelete, enabled = state.deleting == null) {
+            Icon(painterResource(R.drawable.ic_trash), stringResource(R.string.clip_delete),
+                tint = colors.onSurfaceVariant)
+        }
     }
 }
 

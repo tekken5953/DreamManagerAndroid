@@ -13,6 +13,7 @@
     <string name="clip_details">발생 %1$s\n%2$.1f dBFS\n이벤트 %3$.1f초\n클립 %4$.1f초</string>
     <string name="clip_position">%1$.1f / %2$.1f초</string>
     <string name="clip_play">재생</string>
+    <string name="clip_summary">발생 %1$s  ·  %2$.1f초</string>
     <string name="clip_pause">일시정지</string>
     <string name="clip_delete">클립 삭제</string>
     <string name="clip_delete_confirm">이 음성 클립을 삭제할까요? 감지 통계는 유지됩니다.</string>
