@@ -453,3 +453,15 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 - 음성 후보는 판정 전 임시 보류한다. 최대 32개 클립을 메모리에 보류하며 순서대로 저장 작업자에 전달한다. 저장 작업자 대기열은 최대 34개, 세션 저장 상한은 기존 50개다. 보류 상한 때문에 정상 클립을 전달하지 못하면 기존 누락 수에 반영한다. 코골이 우선 판정 및 미분류 음량 기준을 유지한다. 신규 세션에 적용하며 마이크 입력으로 외부 영상과 실제 대화를 확정적으로 구분하기는 어렵다. 장시간 음성이 포함된 단일 소음 후보는 후보 단위로 보수적으로 제외한다.
 - SpeechGroupGateTest 6개, ClassifiedNoiseStreamTest 10개, ClipCaptureTest 7개, NoiseCandidateStreamTest 2개, NoiseCandidateExtractorTest 4개, ClipSelectorTest 3개 통과. 미디어 재생 30분 후 재개, 누적 10초 경계, 10초 무음 초기화, 짧은 음성·코골이 보존, 누락 입력, 클립 순서 및 버퍼 상한을 합성 입력으로 검증했다. 디버그 APK 빌드·기기 테스트 Kotlin 컴파일 및 변경 추적 코드 git diff --check 통과. 실제 기기 미디어 재생·외부 영상 및 전체 PR CI, 15번 8시간 야간 검증은 대기한다.
 - 재검증: `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.audio.SpeechGroupGateTest' --tests 'app.sleepmanager.audio.ClassifiedNoiseStreamTest' --tests 'app.sleepmanager.audio.ClipCaptureTest' --tests 'app.sleepmanager.audio.NoiseCandidateStreamTest' --tests 'app.sleepmanager.domain.detection.NoiseCandidateExtractorTest' --tests 'app.sleepmanager.domain.detection.ClipSelectorTest' :app:assembleDebug :app:compileDebugAndroidTestKotlin --offline --no-daemon` (사용자 Gradle 캐시 및 JDK 경로 지정).
+
+### CI-FIX-01 계측 테스트 실패 수정 · 2026-12-28
+
+- CI 스택에서 RecordingService.kt:150의 IO 모니터 발행 직후 Compose UI Test 1.10.4 기본 UnconfinedTestDispatcher가 작업 스레드에서 Recomposer까지 재개했다. 두 테스트 규칙에 StandardTestDispatcher를 지정해 Compose 메인 테스트 시계로 처리한다. 서비스 종료는 Main에서 캡처 종료를 기다린다. 버전 충돌이나 테스트 간 상태 간섭 근거는 발견되지 않았다.
+- ClipPlaybackIntegrationTest.kt 기존 89행에서 playing이 true였다. 재생 시 슬라이더가 추가돼 버튼이 화면 아래로 이동했다. 앱 상태 대입을 바꿔도 단독 실패했고 일시정지 시 오디오 포커스 해제 로그가 없었다. 앱 변경을 되돌리고 버튼을 스크롤한 뒤 클릭해 통과했다. 삭제 후에는 목록과 삭제 작업 완료를 함께 확인한다.
+- API 34에서 두 메서드 각각 통과. 재현은 아래 전체 계측 명령에 -Pandroid.testInstrumentationRunnerArguments.class=app.sleepmanager.service.RecordingServiceTest#appStopReleasesMicrophone 또는 app.sleepmanager.ui.session.ClipPlaybackIntegrationTest#storedClipsCanBeFilteredPlayedAndDeletedWithoutChangingStatistics 값을 지정한다.
+
+### 15-08 기록 상세 다시 듣기 · 2026-12-28
+
+- 기록 상세에 1열 목록과 원형 재생·일시정지 아이콘, 발생 시각·클립 길이, 회색 휴지통과 삭제 확인창을 적용했다. 녹음 결과는 기존 카드와 탐색 기능을 사용한다.
+- 재검증 명령은 .\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.ClipPlaybackStateTest' --tests 'app.sleepmanager.ui.session.SessionResultTest' :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --offline --no-daemon 이다.
+- 두 작업 공통 결과는 단위 7개 및 APK 빌드 통과, API 34 XML 기준 계측 21개 통과·별도 인자 7개 건너뜀·실패 0개다. 필터·재개·종료 후 아이콘 복귀·삭제 취소와 확정·통계 보존을 검증했다. 실제 음질 청취와 원격 PR CI는 대기한다.

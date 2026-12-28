@@ -28,14 +28,25 @@ import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
 class ClipPlaybackIntegrationTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(
+        effectContext = StandardTestDispatcher(),
+    )
 
     @Test fun storedClipsCanBeFilteredPlayedAndDeletedWithoutChangingStatistics() {
+        verifyPlayback(historyDetail = false)
+    }
+
+    @Test fun historyClipReturnsToPlayAfterCompletionAndSupportsConfirmedDeletion() {
+        verifyPlayback(historyDetail = true)
+    }
+
+    private fun verifyPlayback(historyDetail: Boolean) {
         val context = compose.activity.applicationContext
         val directory = File(context.noBackupFilesDir, "test-playback-${UUID.randomUUID()}")
         val db = Room.inMemoryDatabaseBuilder(context, RecordingDatabase::class.java).build()
@@ -71,7 +82,7 @@ class ClipPlaybackIntegrationTest {
                 SleepManagerTheme {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         ResultContent(RecordLoad.Loaded(result))
-                        ClipPanel(result, playback)
+                        ClipPanel(result, playback, historyDetail)
                     }
                 }
             }
@@ -82,19 +93,33 @@ class ClipPlaybackIntegrationTest {
             compose.onAllNodesWithText("잠꼬대 의심", substring = false)[0].performScrollTo().performClick()
             compose.onNodeWithText("잠꼬대 의심 #01").performScrollTo().assertExists()
             compose.onNodeWithText(totalSize).assertExists()
-            compose.onNodeWithText("재생").performScrollTo().performClick()
+            fun control(label: String) = if (historyDetail) compose.onNodeWithContentDescription(label)
+                else compose.onNodeWithText(label)
+            control("재생").performScrollTo().performClick()
             compose.waitUntil(5000) { playback.state.value.playing }
-            compose.onNodeWithText("일시정지").performClick()
+            control("일시정지").performScrollTo().performClick()
             compose.runOnIdle {
                 assertFalse(playback.state.value.playing)
                 assertTrue(playback.state.value.duration > 0)
                 playback.seek(1000)
                 assertEquals(1000, playback.state.value.position)
             }
+            if (historyDetail) {
+                control("재생").performScrollTo().performClick()
+                compose.waitUntil(5000) { playback.state.value.playing }
+                control("일시정지").assertExists()
+                compose.waitUntil(10_000) { playback.state.value.name == null }
+                assertFalse(playback.state.value.failed)
+                control("재생").assertExists()
+                compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
+                compose.onNodeWithText("취소").performClick()
+                compose.onNodeWithText("잠꼬대 의심 #01").assertExists()
+            }
             compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
             compose.onNodeWithText("삭제").performClick()
             compose.waitUntil(5000) {
-                compose.onAllNodesWithText("다시 듣기 1개").fetchSemanticsNodes().isNotEmpty()
+                playback.state.value.deleting == null &&
+                    compose.onAllNodesWithText("다시 듣기 1개").fetchSemanticsNodes().isNotEmpty()
             }
             val saved = runBlocking { requireNotNull(repository.detail("playback").first()).result() }
             assertEquals(1, saved.clips.size)
