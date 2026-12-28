@@ -39,8 +39,12 @@ class RecordingHistoryScreenTest {
         }
         compose.onNodeWithText("녹음 완료").performClick()
         compose.onNodeWithText("코골이 의심 횟수 0건").assertExists()
+        compose.onNodeWithText("평균 발생 간격 계산 불가").assertDoesNotExist()
+        compose.onNodeWithText("상세 통계 보기").performScrollTo().performClick()
         compose.onNodeWithText("시간당 횟수 데이터 부족 (최소 1시간 필요)").assertExists()
         compose.onNodeWithText("평균 발생 간격 계산 불가").performScrollTo().assertExists()
+        compose.onNodeWithText("상세 통계 접기").performScrollTo().performClick()
+        compose.onNodeWithText("평균 발생 간격 계산 불가").assertDoesNotExist()
         compose.onNodeWithContentDescription("기록 삭제").assertIsDisplayed().performClick()
         compose.onNodeWithText("취소").performClick()
         assertEquals(null, deleted)

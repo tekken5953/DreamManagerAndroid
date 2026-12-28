@@ -37,11 +37,11 @@ internal fun EnvironmentScreen(
         NightHeading(stringResource(R.string.environment_title), R.drawable.ic_tune,
             onBack = onClose,
             backEnabled = state.saveStatus != CalibrationSaveStatus.Saving)
+        EnvironmentSetupProgress(state)
         if (savedCalibration != null && state.observedRoute?.let { it != savedCalibration.inputRoute } == true) {
             Text(stringResource(R.string.environment_recalibrate), color = MaterialTheme.colorScheme.error)
         }
         if (state.inputCheckPending) {
-            Text(stringResource(R.string.environment_preparation), style = MaterialTheme.typography.titleLarge)
             InputCheckContent(state, onMeasure, onCancelInputCheck, onContinueToEnvironment)
             return@Column
         }

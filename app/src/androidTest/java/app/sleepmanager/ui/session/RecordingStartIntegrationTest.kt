@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import app.sleepmanager.MainActivity
+import app.sleepmanager.R
 import app.sleepmanager.audio.PcmCapture
 import app.sleepmanager.audio.encodeClip
 import app.sleepmanager.data.*
@@ -62,13 +63,24 @@ class RecordingStartIntegrationTest {
                 }
                 compose.waitUntil(5000) { context.getSystemService(AudioManager::class.java).isMusicActive }
                 compose.onNodeWithText("수면 녹음 시작").performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.recording_position_hint)).assertExists()
+                compose.onNodeWithText("저장된 보정 기준이 있습니다.").assertExists()
+                compose.onNodeWithText("감지 소리 저장 · 시작 시 선택").assertExists()
+                compose.onNodeWithText("녹음 경과 시간").assertDoesNotExist()
+                compose.onNodeWithContentDescription("최근 12초 동안 측정한 상대 음량 그래프").assertDoesNotExist()
                 compose.onNodeWithText("녹음 시작").performScrollTo().performClick()
                 compose.onNodeWithText("감지된 소리를 저장할까요?").assertExists()
+                compose.onNodeWithText(context.getString(R.string.clip_consent_message)).assertExists()
+                compose.onNodeWithText(context.getString(R.string.clip_consent_listen)).assertExists()
+                compose.onNodeWithText(context.getString(R.string.clip_consent_privacy)).assertExists()
+                compose.onNodeWithText(context.getString(R.string.clip_consent_limits)).assertExists()
+                compose.onNodeWithText(context.getString(R.string.clip_consent_change)).assertExists()
                 compose.onNodeWithText("저장하지 않음").performClick()
                 compose.onNodeWithText("잠꼬대 감지 정확도 안내").assertExists()
                 compose.onNodeWithText("취소").performClick()
                 assertTrue(RecordingService.state.value.canStart)
                 assertEquals(false, runBlocking { preferences.read() })
+                compose.onNodeWithText("감지 소리 저장 · 꺼짐").assertExists()
                 compose.onNodeWithText("녹음 시작").performClick()
                 compose.onNodeWithText("그대로 녹음").performClick()
                 compose.waitUntil(10_000) { RecordingService.state.value == SessionState.Recording }

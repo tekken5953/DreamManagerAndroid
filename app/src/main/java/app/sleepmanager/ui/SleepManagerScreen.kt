@@ -3,9 +3,13 @@ package app.sleepmanager.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
@@ -127,8 +131,18 @@ internal fun SleepManagerScreen(
                 onDismissRequest = viewModel::dismissClipDialog,
                 title = { Text(stringResource(R.string.clip_consent_title)) },
                 text = {
-                    Text(stringResource(R.string.clip_consent_message) +
-                        if (choice.failed) "\n\n" + stringResource(R.string.clip_setting_error) else "")
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.clip_consent_message),
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.clip_consent_listen),
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.clip_consent_privacy), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.clip_consent_limits), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.clip_consent_change), style = MaterialTheme.typography.bodySmall)
+                        if (choice.failed) {
+                            Text(stringResource(R.string.clip_setting_error), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 },
                 confirmButton = {
                     TextButton(enabled = !choice.busy, onClick = { viewModel.chooseClips(true) }) {
@@ -197,6 +211,8 @@ internal fun SleepManagerScreen(
                         onStop = viewModel::stop,
                         onClose = { showRecording = false },
                         completedResult = result,
+                        savedCalibration = savedCalibration,
+                        clipChoice = choice,
                         clips = { ClipPanel(it, viewModel.clipPlayback) },
                         modifier = pageModifier,
                         onStart = savedCalibration?.takeUnless { choice.busy }?.let { calibration ->

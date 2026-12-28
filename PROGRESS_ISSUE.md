@@ -464,4 +464,69 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 
 - 기록 상세에 1열 목록과 원형 재생·일시정지 아이콘, 발생 시각·클립 길이, 회색 휴지통과 삭제 확인창을 적용했다. 녹음 결과는 기존 카드와 탐색 기능을 사용한다.
 - 재검증 명령은 .\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.ClipPlaybackStateTest' --tests 'app.sleepmanager.ui.session.SessionResultTest' :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --offline --no-daemon 이다.
-- 두 작업 공통 결과는 단위 7개 및 APK 빌드 통과, API 34 XML 기준 계측 21개 통과·별도 인자 7개 건너뜀·실패 0개다. 필터·재개·종료 후 아이콘 복귀·삭제 취소와 확정·통계 보존을 검증했다. 실제 음질 청취와 원격 PR CI는 대기한다.
+- 두 작업 공통 결과는 단위 7개 및 APK 빌드 통과, API 34 XML 기준 계측 21개 통과·별도 인자 7개 건너뜀·실패 0개다. 필터·재개·종료 후 아이콘 복귀·삭제 취소와 확정·통계 보존을 검증했다. 실제 음질 청취는 대기하며 원격 CI 결과는 GIT-05에 기록한다.
+
+### GIT-05 다시 듣기 개선 및 CI 수정 PR 병합 · 2026-12-28
+
+- develop 커밋 a72d709 푸시 및 사용자 PR #2 병합 확인. main 병합 커밋은 7c9cfaa다.
+- [PR Android CI #10](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52242824459) 및 [main Android CI #11](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52242841627) 모두 성공. 두 실행의 단위 테스트·디버그 및 계측 APK 빌드·API 34 기기 테스트·리포트 업로드 성공을 GitHub API로 확인했다.
+- CI-FIX-01 및 15-08의 전체 CI 검증을 완료했다. 실기기 야간 검증과 15-09 이후 디자인 개선은 대기한다.
+
+### 15-09 기록 상세 핵심 통계 중심 재배치 · 2026-12-28
+
+- 기록 상세의 유효 녹음 시간을 크게 표시하고 코골이·잠꼬대 의심 횟수를 나란히 배치했다. 좁은 화면이나 큰 글자 설정에서는 세로 배치로 전환한다. 기존 음성 미분석 표시, 미디어 재생 경고 및 클립 저장 실패 안내를 제공한다.
+- 총 경과 시간·누락 시간·누적 지속 시간·시간당 횟수·미분류 소음·평균 발생 간격을 기본 접힘 상태인 상세 통계에 배치했다. 펼치기 버튼은 요약 카드에 있어 클립 목록을 스크롤하기 전에 접근할 수 있다. 녹음 종료 결과는 기존 표시 흐름을 사용한다.
+- RecordingStatisticsTest 4개, SessionResultTest 5개 통과. 앱 및 계측 테스트 Kotlin 컴파일 성공. 기존 기록 상세 테스트에 펼치기·접기 확인을 추가하고 다시 듣기 통합 테스트를 변경된 요약 화면과 연결했다. 기기 실행 및 main 대상 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.SessionResultTest' --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-10 녹음 시작 전 화면 개선 · 2026-12-28
+
+- 준비 화면에 휴대폰 배치 안내, 녹음 시작 버튼, 저장된 환경 기준 및 감지 소리 저장 상태를 표시한다. 최초 동의 전에는 시작 시 선택, 설정 처리 중에는 확인 중으로 표시하고 녹음 알림 권한 안내를 제공한다.
+- 녹음 시작 후 타이머와 실시간 그래프를 표시한다. 기존 시작·권한·저장 동의·미디어 경고 처리 경로를 사용한다.
+- 앱 및 계측 테스트 Kotlin 컴파일과 변경 코드 공백 검사 통과. RecordingStartIntegrationTest에 준비 화면의 안내, 그래프·타이머 미표시 및 저장 선택 후 상태 확인을 추가했다. 기기 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-11 녹음 중 화면 개선 · 2026-12-28
+
+- 상단 조작 카드에 녹음 상태와 큰 경과 시간, 종료 버튼을 배치했다. 고정 폭 숫자를 사용하고 녹음 결과 정리 중에는 상태를 변경하면서 종료 버튼을 비활성화한다.
+- 실시간 소리 크기 그래프는 조작 카드 아래에 배치하고 dBFS 설명을 제공한다. 미디어 재생 및 백그라운드 녹음 안내를 간소화했다.
+- RecordingLevelScreenTest에 녹음 상태·타이머 갱신·종료 요청 및 정리 중 버튼 비활성화 검증을 추가했다. 앱 및 계측 테스트 Kotlin 컴파일·변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-12 환경 설정 준비 화면 개선 · 2026-12-28
+
+- 전체 설정 순서와 현재 단계를 상단에 표시했다. 마이크 확인은 선택임을 명시하고 3초 안에 손뼉을 치는 행동을 강조하며 측정에서 제외한다는 안내를 별도로 표시한다.
+- 조용한 상태·선풍기 및 공조기·최종 취침 상태의 측정 방법을 간소화했다. 기기 사용 단계에 선택 표시를 붙이고 건너뛰기 버튼을 '사용하는 기기가 없어요'로 변경했다.
+- 기존 ViewModel 측정·건너뛰기 경로 검토 및 앱·계측 테스트 Kotlin 컴파일과 변경 코드 공백 검사 통과. EnvironmentScreenTest에 순서 표시 및 선택 단계 안내 검증을 추가했다. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-13 환경 측정 중 화면 개선 · 2026-12-28
+
+- 수집한 PCM 프레임 수와 초당 프레임 수에 따라 남은 시간을 초 단위 올림으로 표시하고 진행 바를 유지한다. 마이크 확인 3초와 환경 측정 10초에 동일한 표시 방식을 적용했다.
+- 각 단계에서 준비·측정 중·완료·오류 상태를 하나의 안내 카드에 배치한다. 시작 및 다음 단계 버튼과 진행 바는 같은 영역을 사용하고 취소·재측정은 보조 버튼으로 표시한다. 기존 오류·선택 단계·저장 경로를 검토했다.
+- EnvironmentScreenTest에 3초·10초·1초 남음 및 취소 후 준비 상태 복귀 검증을 추가했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-14 환경 설정 완료 화면 개선 · 2026-12-28
+
+- 상단에 측정 완료 메시지와 기준 저장 버튼을 배치했다. 저장 중에는 버튼을 비활성화하고 저장 성공 후 완료 메시지와 홈 이동 버튼을 표시한다. 저장 실패 시 오류 안내와 다시 저장하는 경로를 제공한다.
+- 조용한 상태·선풍기 및 공조기·최종 취침 상태의 결과를 측정 완료 또는 건너뜀으로 요약한다. 중앙값·P90·감지 시작 및 종료 기준·dBFS 안내는 상세 측정값 펼침 영역에 표시한다.
+- EnvironmentScreenTest의 기존 저장 실패·재시도·홈 이동 검증에 건너뜀과 상세 값 펼치기·접기, 저장 완료 메시지 확인을 추가했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-15 감지 소리 저장 안내 개선 · 2026-12-28
+
+- 최초 녹음 및 홈의 저장 설정 창에서 미저장 시에도 감지·통계를 이용할 수 있다는 안내를 강조한다. 다시 듣기 기능, 주변 대화 포함 가능성, 기기 내부 보관·백업 제외, 최대 10초·50개·30일·100MB 조건, 홈에서 설정 변경 가능 안내를 짧게 배치했다. 작은 화면과 큰 글자 설정에서는 안내 내용을 스크롤할 수 있다.
+- ClipConsentTest 2개, RecordingStartTest 3개 통과. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기존 녹음 시작 통합 테스트에 안내 문구 확인을 추가했다. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.ClipConsentTest' --tests 'app.sleepmanager.ui.session.RecordingStartTest' :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-16 디자인 통합 검증 · 2026-12-28
+
+- API 34 Galaxy_S24 에뮬레이터에서 저장 안내, 환경 준비·실제 측정·선택 단계 건너뜀·저장·상세 값 확인, 녹음 준비·클립 미저장 녹음·종료·기록 상세·통계 펼치기를 직접 확인했다.
+- 화면 검토에서 마이크 확인 단계의 선택 문구가 중간에서 줄바꿈되고 알림 권한 버튼이 주 조작 버튼과 같은 스타일로 표시되는 점을 확인했다. 선택 문구 줄바꿈을 명시하고 휴대폰 위치 안내를 간결하게 수정했으며, 녹음 화면의 알림 권한 버튼은 보조 버튼 스타일로 변경했다.
+- 전체 단위 테스트 71개 통과, 디버그 및 계측 테스트 APK 빌드 성공, API 34 전체 계측 29개 중 22개 통과·조건부 7개 건너뜀·실패 0개. 화면 점검 수정 후에도 동일하게 통과했다. 기존 재생·일시정지·삭제·통계 보존 및 보정·녹음 시작·종료 경로를 검증했다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --offline --no-daemon` 이다. 에뮬레이터 종료 및 변경 코드 공백 확인 완료. main 대상 PR CI와 실기기 8시간 야간 검증은 대기한다.
+
+### GIT-06 디자인 개선 develop 반영 · 2026-12-28
+
+- 15-09~15-16 디자인 개선 및 검증 결과를 develop에 반영한다. 사용자 요청에 따라 main 대상 PR 생성·CI 검증·병합은 사용자가 진행한다.

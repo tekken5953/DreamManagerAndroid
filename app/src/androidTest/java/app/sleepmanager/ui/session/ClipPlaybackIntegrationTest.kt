@@ -81,7 +81,7 @@ class ClipPlaybackIntegrationTest {
                 val result by results.collectAsState(initial)
                 SleepManagerTheme {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        ResultContent(RecordLoad.Loaded(result))
+                        ResultContent(RecordLoad.Loaded(result), historyDetail = historyDetail)
                         ClipPanel(result, playback, historyDetail)
                     }
                 }

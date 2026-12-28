@@ -2,6 +2,8 @@ package app.sleepmanager.ui.environment
 
 import android.annotation.SuppressLint
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -55,6 +57,10 @@ class EnvironmentScreenTest {
         }
 
         compose.onNodeWithText(string(R.string.environment_input_check_instructions)).assertExists()
+        compose.onNodeWithText(string(R.string.environment_input_check_note)).assertExists()
+        compose.onNodeWithText(string(R.string.environment_flow_input)).assertExists()
+        compose.onNodeWithText(string(R.string.environment_flow_measurement)).assertExists()
+        compose.onNodeWithText(string(R.string.environment_flow_complete)).assertExists()
         compose.onNodeWithText(string(R.string.environment_record_start)).assertExists()
         compose.onNodeWithText(string(R.string.environment_measure)).assertDoesNotExist()
         compose.runOnIdle {
@@ -122,6 +128,7 @@ class EnvironmentScreenTest {
 
         click(R.string.environment_record_start)
         compose.onNodeWithText(string(R.string.environment_record_cancel)).assertExists()
+        compose.onNodeWithText("3초 남음").assertExists()
         compose.onNodeWithText(string(R.string.environment_record_start)).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.environment_measure)).assertDoesNotExist()
         click(R.string.environment_record_cancel)
@@ -136,6 +143,34 @@ class EnvironmentScreenTest {
             assertEquals(EnvironmentReading.InputChecked(-35.0), model.state.value.reading)
             assertEquals(2, captureCount)
         }
+    }
+
+    @Test
+    fun measurementShowsRemainingSecondsAndReturnsToReadyAfterCancel() {
+        var state by mutableStateOf(EnvironmentUiState(inputCheckPending = false,
+            reading = EnvironmentReading.Ready))
+        compose.setContent {
+            SleepManagerTheme {
+                EnvironmentScreen(
+                    state,
+                    onMeasure = { state = state.copy(reading = EnvironmentReading.Measuring(false, 1, 100)) },
+                    onContinueToEnvironment = {},
+                    onAdvance = {},
+                    onCancelMeasurement = { state = state.copy(reading = EnvironmentReading.Ready) },
+                    onCancelInputCheck = {},
+                    onClose = {},
+                )
+            }
+        }
+        click(R.string.environment_measure)
+        compose.onNodeWithText("10초 남음").assertExists()
+        compose.onNodeWithText(string(R.string.environment_measuring)).assertExists()
+        compose.onNodeWithText(string(R.string.environment_measure)).assertDoesNotExist()
+        compose.runOnIdle { state = state.copy(reading = EnvironmentReading.Measuring(false, 91, 100)) }
+        compose.onNodeWithText("1초 남음").assertExists()
+        click(R.string.environment_cancel)
+        compose.onNodeWithText(string(R.string.environment_measure)).assertExists()
+        compose.onNodeWithText("1초 남음").assertDoesNotExist()
     }
 
     @SuppressLint("MissingPermission")
@@ -202,6 +237,8 @@ class EnvironmentScreenTest {
         compose.onNodeWithText(string(R.string.environment_stage_done)).assertExists()
         click(R.string.environment_retry)
         click(R.string.environment_next)
+        compose.onNodeWithText(string(R.string.environment_equipment), substring = true).assertExists()
+        compose.onNodeWithText(string(R.string.environment_equipment_instructions)).assertExists()
         click(R.string.environment_skip)
         click(R.string.environment_measure)
         compose.onNodeWithText(string(R.string.environment_threshold_too_high)).assertExists()
@@ -217,7 +254,12 @@ class EnvironmentScreenTest {
             assertEquals(-40.0, model.state.value.proposal?.p90Dbfs)
         }
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.environment_result_skipped)).assertExists()
+        compose.onNodeWithText(string(R.string.dbfs_explanation)).assertDoesNotExist()
+        click(R.string.environment_details_show)
         compose.onNodeWithText(string(R.string.dbfs_explanation)).assertExists()
+        click(R.string.environment_details_hide)
+        compose.onNodeWithText(string(R.string.dbfs_explanation)).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.environment_save)).performScrollTo().performClick()
         compose.waitUntil(5_000) { model.state.value.saveStatus == CalibrationSaveStatus.Failed }
         compose.onNodeWithText(string(R.string.environment_save_error)).assertExists()
@@ -226,6 +268,7 @@ class EnvironmentScreenTest {
         assertEquals(-55.0, runBlocking { store.saved.first() }?.p90Dbfs)
         click(R.string.environment_save)
         compose.waitUntil(5_000) { model.state.value.saveStatus == CalibrationSaveStatus.Saved }
+        compose.onNodeWithText(string(R.string.environment_setup_saved)).assertExists()
         compose.onNodeWithContentDescription(string(R.string.history_back)).assertExists()
         compose.onNodeWithText(string(R.string.environment_save)).assertDoesNotExist()
         assertEquals(-34.0, runBlocking { store.saved.first() }?.entryDbfs)
