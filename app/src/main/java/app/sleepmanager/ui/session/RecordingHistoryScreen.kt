@@ -1,9 +1,12 @@
 package app.sleepmanager.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -26,22 +29,38 @@ internal fun RecordingHistoryScreen(
     modifier: Modifier = Modifier,
     deleteStatus: DeleteStatus = DeleteStatus.Idle,
     onDelete: (String) -> Unit = {},
+    clips: @Composable (SessionResult) -> Unit = {},
 ) {
     var confirmDelete by rememberSaveable(selectedId) { mutableStateOf(false) }
     if (confirmDelete && selectedId != null) {
         DeleteRecordDialog(onConfirm = { confirmDelete = false; onDelete(selectedId) }, onDismiss = { confirmDelete = false })
     }
-    LazyColumn(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            NightHeading(stringResource(if (selectedId == null) R.string.history_title else R.string.history_detail),
-                R.drawable.ic_history, onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting)
-        }
+    val result = (detail as? RecordLoad.Loaded)?.value
+    val selectedResult = result?.takeIf { it.session.id == selectedId }
+    Column(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (selectedId != null) {
-            item {
-                HistoryDetailContent(detail, selectedId, deleteStatus) { confirmDelete = true }
+            NightHeading(stringResource(R.string.history_detail), R.drawable.ic_history,
+                onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting,
+                trailing = {
+                    HistoryDeleteButton(selectedResult != null && deleteStatus != DeleteStatus.Deleting) { confirmDelete = true }
+                })
+            if (selectedResult != null && deleteStatus == DeleteStatus.Failed) {
+                Text(stringResource(R.string.history_delete_error), color = MaterialTheme.colorScheme.error)
             }
-        } else {
-            historyItems(history, onSelect)
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (selectedId != null) {
+                item { ResultContent(if (result != null && selectedResult == null) RecordLoad.Loading else detail) }
+                if (selectedResult != null && deleteStatus != DeleteStatus.Deleting) {
+                    item { clips(selectedResult) }
+                }
+            } else {
+                item {
+                    NightHeading(stringResource(R.string.history_title), R.drawable.ic_history,
+                        onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting)
+                }
+                historyItems(history, onSelect)
+            }
         }
     }
 }

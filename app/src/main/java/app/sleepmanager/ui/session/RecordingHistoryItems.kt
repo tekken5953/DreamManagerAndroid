@@ -9,10 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.sleepmanager.R
 import app.sleepmanager.data.RecordingSession
-import app.sleepmanager.ui.theme.NightOutlinedButton
 import app.sleepmanager.ui.theme.NightPanel
 
 @Composable
@@ -33,19 +34,18 @@ internal fun DeleteRecordDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun HistoryDetailContent(
-    detail: RecordLoad<SessionResult?>,
-    selectedId: String,
-    deleteStatus: DeleteStatus,
-    onConfirmDelete: () -> Unit,
-) {
-    val session = (detail as? RecordLoad.Loaded)?.value?.session
-    ResultContent(if (session != null && session.id != selectedId) RecordLoad.Loading else detail)
-    if (session?.id == selectedId) {
-        NightOutlinedButton(stringResource(R.string.history_delete), onConfirmDelete, R.drawable.ic_trash,
-            enabled = deleteStatus != DeleteStatus.Deleting, destructive = true,
-            modifier = Modifier.padding(top = 12.dp))
-        if (deleteStatus == DeleteStatus.Failed) Text(stringResource(R.string.history_delete_error), color = MaterialTheme.colorScheme.error)
+internal fun HistoryDeleteButton(enabled: Boolean, onClick: () -> Unit) {
+    val description = stringResource(R.string.history_delete)
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_trash), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(R.string.history_delete_action))
     }
 }
 

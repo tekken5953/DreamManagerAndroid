@@ -27,6 +27,7 @@ internal fun RecordingScreen(
     completedResult: RecordLoad<SessionResult?>,
     modifier: Modifier = Modifier,
     onStart: (() -> Unit)? = null,
+    clips: @Composable (SessionResult) -> Unit = {},
 ) {
     val title = when (state) {
         SessionState.Ready -> R.string.session_ready
@@ -46,10 +47,17 @@ internal fun RecordingScreen(
             else -> R.drawable.ic_microphone
         }, onBack = onClose.takeIf { state.canStart })
         when (state) {
-            SessionState.Completed -> ResultContent(completedResult)
+            SessionState.Completed -> {
+                ResultContent(completedResult)
+                (completedResult as? RecordLoad.Loaded)?.value?.let { clips(it) }
+            }
             SessionState.Error -> NightPanel { Text(stringResource(R.string.session_error_guidance), color = MaterialTheme.colorScheme.error) }
             else -> {
                 RecordingControls(state, monitor, onStart, onStop)
+                if (state == SessionState.Ready) {
+                    Text(stringResource(R.string.media_warning_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 RecordingLevelPanel(state, monitor)
                 if (notificationAccess != null && notificationAccess != PermissionAccess.Granted) {
                     PermissionPrompt(notificationAccess, stringResource(R.string.permission_notification_explanation),

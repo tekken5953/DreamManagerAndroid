@@ -23,7 +23,10 @@ import kotlinx.coroutines.sync.Mutex
 private const val INPUT_TIMEOUT_MS = 3_000L
 private const val READ_RETRY_MS = 5L
 
-internal data class PcmFrame(val samples: ShortArray, val dbfs: Double, val inputRoute: String?, val index: Long? = null)
+internal data class PcmFrame(
+    val samples: ShortArray, val dbfs: Double, val inputRoute: String?, val index: Long? = null,
+    val mediaPlaying: Boolean = false,
+)
 
 internal class PcmCapture(private val sampleRateHz: Int = PCM_SAMPLE_RATE_HZ) {
     private val captureLock = Mutex()

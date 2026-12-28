@@ -22,6 +22,8 @@ import app.sleepmanager.audio.classifiedNoise
 import app.sleepmanager.domain.audio.PCM_FRAME_DURATION_MS
 import app.sleepmanager.domain.audio.PCM_FRAMES_PER_SECOND
 import app.sleepmanager.domain.calibration.Calibration
+import app.sleepmanager.domain.detection.UnclassifiedNoisePolicy
+import app.sleepmanager.domain.session.PlaybackStatus
 import app.sleepmanager.domain.session.SessionController
 import app.sleepmanager.domain.session.SessionEvent
 import app.sleepmanager.domain.session.SessionState
@@ -64,7 +66,9 @@ internal class RecordingService : Service() {
                     val calibration = requireNotNull(Calibration.from(
                         intent.getDoubleExtra(P90, Double.NaN), intent.getStringExtra(ROUTE).orEmpty(),
                     ))
-                    record(calibration)
+                    val playback = intent.getStringExtra(PLAYBACK)
+                    record(calibration, PlaybackStatus.entries.find { it.name == playback } ?: PlaybackStatus.UNAVAILABLE,
+                        intent.getBooleanExtra(CLIPS, false))
                 } catch (_: Exception) {
                     finishSession(false)
                 }
@@ -75,7 +79,7 @@ internal class RecordingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun record(calibration: Calibration) {
+    private fun record(calibration: Calibration, playback: PlaybackStatus, clipsEnabled: Boolean) {
         frameCount.set(0)
         missingFrames.set(0)
         inferences.set(0)
@@ -89,10 +93,14 @@ internal class RecordingService : Service() {
         processing = scope.launch(start = CoroutineStart.LAZY) {
             var created = false
             var completed = false
+            var writer: ClipWriter? = null
             try {
+                repository.cleanClips()
                 repository.start(RecordingSession(id, "", startedAt,
-                    p90Dbfs = calibration.p90Dbfs, inputRoute = calibration.inputRoute))
+                    p90Dbfs = calibration.p90Dbfs, inputRoute = calibration.inputRoute,
+                    speechAnalysisEnabled = true, playbackAtStart = playback, clipsEnabled = clipsEnabled))
                 created = true
+                if (clipsEnabled) writer = ClipWriter(this, requireNotNull(repository.clipStorage), id)
                 if (state.value == SessionState.Recording) {
                     capture = scope.launch(Dispatchers.IO) {
                         captureFrames(calibration, frames, startedElapsed, captureFailed)
@@ -101,14 +109,16 @@ internal class RecordingService : Service() {
                 } else {
                     frames.close()
                 }
-                processFrames(calibration, frames, repository, id, startedElapsed)
+                withContext(Dispatchers.Default) {
+                    processFrames(calibration, frames, repository, id, startedElapsed, writer)
+                }
                 completed = state.value == SessionState.Stopping && !captureFailed.get()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 completed = false
             } finally {
-                finalizeRecording(repository, id, startedElapsed, created, completed)
+                finalizeRecording(repository, id, startedElapsed, created, completed, writer)
             }
         }
         // 즉시 완료되는 작업도 processing이 할당된 뒤 종료 처리되도록 한다.
@@ -123,14 +133,22 @@ internal class RecordingService : Service() {
     ) {
         try {
             val audioManager = getSystemService(AudioManager::class.java)
+            var mediaPlaying = false
             PcmCapture().frames().collect { frame ->
                 check(frame.inputRoute == calibration.inputRoute)
                 val mode = audioManager.mode
                 check(mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
                     "통화로 마이크 입력이 중단되었습니다."
                 }
+                if (requireNotNull(frame.index) % PCM_FRAMES_PER_SECOND == 0L) {
+                    mediaPlaying = try {
+                        audioManager.isMusicActive
+                    } catch (_: RuntimeException) {
+                        false
+                    }
+                }
                 mutableMonitor.value = mutableMonitor.value.append(elapsedSince(startedElapsed), frame.dbfs)
-                frames.send(frame)
+                frames.send(frame.copy(mediaPlaying = mediaPlaying))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -147,6 +165,7 @@ internal class RecordingService : Service() {
         repository: RecordingRepository,
         id: String,
         startedElapsed: Long,
+        writer: ClipWriter?,
     ) {
         var expectedIndex = 0L
         frames.consumeAsFlow().onEach { frame ->
@@ -158,11 +177,13 @@ internal class RecordingService : Service() {
             if (gap != null || count % CHECKPOINT_FRAMES == 0L) {
                 repository.checkpoint(id, elapsedSince(startedElapsed), count * PCM_FRAME_DURATION_MS, gap)
             }
-        }.classifiedNoise(applicationContext, calibration) { inferences.incrementAndGet() }
+        }.classifiedNoise(applicationContext, calibration, writer?.let { it::offer },
+            unclassifiedPolicy = UnclassifiedNoisePolicy(calibration.p90Dbfs), excludeLongSpeech = true,
+            onClipMissed = { writer?.recordMissedClip() }) { inferences.incrementAndGet() }
             .collect { result ->
                 repository.save(
                     RecordingEvent(id, result.span.start * PCM_FRAME_DURATION_MS, result.span.endExclusive * PCM_FRAME_DURATION_MS,
-                        result.type.name, result.peakDbfs, result.modelVersion, result.snoringScore),
+                        result.type.name, result.peakDbfs, result.modelVersion, result.classificationScore),
                     elapsedSince(startedElapsed), validRecordingMs(),
                 )
             }
@@ -174,13 +195,17 @@ internal class RecordingService : Service() {
         startedElapsed: Long,
         created: Boolean,
         completed: Boolean,
+        writer: ClipWriter?,
     ) = withContext(NonCancellable) {
         // 코루틴이 취소되더라도 마이크 해제와 세션 저장을 완료한다.
         capture?.cancelAndJoin()
         capture = null
         var finished = completed
         try {
-            if (created) repository.finish(id, elapsedSince(startedElapsed), validRecordingMs(), System.currentTimeMillis(), finished)
+            val elapsed = elapsedSince(startedElapsed)
+            val endedAt = System.currentTimeMillis()
+            val missed = writer?.finish() ?: 0
+            if (created) repository.finish(id, elapsed, validRecordingMs(), endedAt, finished, missed)
             if (created && finished) completedId.value = id
         } catch (_: Exception) {
             finished = false
@@ -244,6 +269,8 @@ internal class RecordingService : Service() {
         private const val STOP = "app.sleepmanager.STOP"
         private const val P90 = "p90"
         private const val ROUTE = "route"
+        private const val PLAYBACK = "playback"
+        private const val CLIPS = "clips"
         private val controller = SessionController()
         val state = controller.state
         private val completedId = MutableStateFlow<String?>(null)
@@ -251,13 +278,15 @@ internal class RecordingService : Service() {
         private val mutableMonitor = MutableStateFlow(RecordingMonitor())
         val monitor = mutableMonitor.asStateFlow()
 
-        fun start(context: Context, calibration: Calibration) {
+        fun start(context: Context, calibration: Calibration, playback: PlaybackStatus = PlaybackStatus.UNAVAILABLE,
+            clipsEnabled: Boolean = false) {
             if (!controller.dispatch(SessionEvent.Start)) return
             completedId.value = null
             mutableMonitor.value = RecordingMonitor()
             try {
                 ContextCompat.startForegroundService(context, Intent(context, RecordingService::class.java)
-                    .setAction(START).putExtra(P90, calibration.p90Dbfs).putExtra(ROUTE, calibration.inputRoute))
+                    .setAction(START).putExtra(P90, calibration.p90Dbfs).putExtra(ROUTE, calibration.inputRoute)
+                    .putExtra(PLAYBACK, playback.name).putExtra(CLIPS, clipsEnabled))
             } catch (_: RuntimeException) {
                 controller.dispatch(SessionEvent.Fail)
             }

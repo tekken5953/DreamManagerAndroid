@@ -34,6 +34,8 @@ internal fun SessionScreen(
     modifier: Modifier = Modifier,
     savedCalibration: Calibration? = null,
     onAppInfo: (() -> Unit)? = null,
+    clipChoice: ClipChoice = ClipChoice(),
+    onClipSettings: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -68,6 +70,14 @@ internal fun SessionScreen(
             NightOutlinedButton(stringResource(R.string.environment_title), onEnvironment, R.drawable.ic_tune)
         }
         NightOutlinedButton(stringResource(R.string.history_title), onHistory, R.drawable.ic_history)
+        if (onClipSettings != null) {
+            val label = when (clipChoice.enabled) {
+                true -> R.string.clip_setting_on
+                false -> R.string.clip_setting_off
+                null -> R.string.clip_setting
+            }
+            NightOutlinedButton(stringResource(label), onClipSettings, R.drawable.ic_tune, enabled = !clipChoice.busy)
+        }
         if (onAppInfo != null) {
             TextButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.app_info_title), color = MaterialTheme.colorScheme.onSurfaceVariant,

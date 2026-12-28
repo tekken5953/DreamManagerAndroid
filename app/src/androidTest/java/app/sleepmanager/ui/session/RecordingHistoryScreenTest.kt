@@ -4,6 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,12 +40,12 @@ class RecordingHistoryScreenTest {
         compose.onNodeWithText("녹음 완료").performClick()
         compose.onNodeWithText("코골이 의심 횟수 0건").assertExists()
         compose.onNodeWithText("시간당 횟수 데이터 부족 (최소 1시간 필요)").assertExists()
-        compose.onNodeWithText("평균 반복 간격 계산 불가").assertExists()
-        compose.onNodeWithText("기록 삭제").performScrollTo().performClick()
+        compose.onNodeWithText("평균 발생 간격 계산 불가").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("기록 삭제").assertIsDisplayed().performClick()
         compose.onNodeWithText("취소").performClick()
         assertEquals(null, deleted)
-        compose.onNodeWithText("기록 삭제").performScrollTo().performClick()
-        compose.onNodeWithText("삭제").performClick()
+        compose.onNodeWithContentDescription("기록 삭제").assertIsDisplayed().performClick()
+        compose.onNode(hasText("삭제") and hasAnyAncestor(isDialog())).performClick()
         assertEquals(session.id, deleted)
         compose.onNode(hasScrollAction()).performScrollToIndex(0)
         compose.onNodeWithContentDescription("뒤로").performClick()

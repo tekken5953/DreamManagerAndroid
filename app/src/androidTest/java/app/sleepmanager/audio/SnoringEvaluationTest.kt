@@ -31,17 +31,7 @@ class SnoringEvaluationTest {
             YamnetAudioClassifier(context).use { classifier ->
                 for (input in inputs) {
                     val frames = input.length() / 3200L
-                    val scores = flow {
-                        input.inputStream().buffered().use { stream ->
-                            val bytes = ByteArray(3200)
-                            repeat(frames.toInt()) {
-                                check(stream.readNBytes(bytes, 0, bytes.size) == bytes.size)
-                                val samples = ShortArray(1600)
-                                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
-                                emit(PcmFrame(samples, pcm16Dbfs(samples), "evaluation"))
-                            }
-                        }
-                    }.noiseCandidates(reference).classifyNoise(classifier).toList()
+                    val scores = input.evaluationFrames().noiseCandidates(reference).classifyNoise(classifier).toList()
                     output.appendLine("${input.name}\t$frames\t\t\t\t\t")
                     for (candidate in scores) {
                         checkNotNull(candidate.snoringScore) { "Inference failed for ${input.name}" }
@@ -53,6 +43,18 @@ class SnoringEvaluationTest {
                     output.flush()
                 }
             }
+        }
+    }
+}
+
+internal fun File.evaluationFrames() = flow {
+    inputStream().buffered().use { stream ->
+        val bytes = ByteArray(3200)
+        repeat((length() / bytes.size).toInt()) {
+            check(stream.readNBytes(bytes, 0, bytes.size) == bytes.size)
+            val samples = ShortArray(1600)
+            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
+            emit(PcmFrame(samples, pcm16Dbfs(samples), "evaluation"))
         }
     }
 }

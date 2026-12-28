@@ -28,11 +28,16 @@ internal class CalibrationStore(context: Context) {
         if (failure is IOException) emit(null) else throw failure
     }
 
-    suspend fun save(calibration: Calibration) {
+    suspend fun save(calibration: Calibration?) {
         // 기준과 입력 경로를 한 트랜잭션에서 저장하고 PCM이나 프레임 목록은 보관하지 않는다.
         store.edit {
-            it[p90] = calibration.p90Dbfs
-            it[route] = calibration.inputRoute
+            if (calibration == null) {
+                it.remove(p90)
+                it.remove(route)
+            } else {
+                it[p90] = calibration.p90Dbfs
+                it[route] = calibration.inputRoute
+            }
         }
     }
 }

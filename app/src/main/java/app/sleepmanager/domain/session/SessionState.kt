@@ -1,5 +1,7 @@
 package app.sleepmanager.domain.session
 
+internal enum class PlaybackStatus { ACTIVE, INACTIVE, UNAVAILABLE }
+
 enum class SessionState {
     Ready,
     Recording,

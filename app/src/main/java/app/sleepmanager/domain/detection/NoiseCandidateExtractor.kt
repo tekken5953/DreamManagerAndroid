@@ -22,9 +22,11 @@ internal sealed interface NoiseCandidateEvent {
         val audio: FrameSpan,
         val newAudio: FrameSpan,
         val samples: ShortArray,
+        val mediaPlaying: Boolean = false,
     ) : NoiseCandidateEvent
 
     data class Completed(val span: FrameSpan, val peakDbfs: Double) : NoiseCandidateEvent
+    data class Progress(val endFrame: Long, val missingFrames: Long = 0, val routeChanged: Boolean = false) : NoiseCandidateEvent
 }
 
 /** 한 스트림의 100ms 프레임을 시간순으로 처리하며 원본 PCM은 저장하지 않는다. */
@@ -33,7 +35,7 @@ internal class NoiseCandidateExtractor(
     private val exitDbfs: Double,
     private val settings: CandidateSettings = CandidateSettings(),
 ) {
-    private data class Frame(val index: Long, val dbfs: Double, val samples: ShortArray)
+    private data class Frame(val index: Long, val dbfs: Double, val samples: ShortArray, val mediaPlaying: Boolean)
 
     // 진입이 확정되기 전 연속 초과 프레임과 프리롤을 함께 보존한다.
     private val historyLimit = Math.addExact(settings.preRollFrames, settings.entryFrames - 1)
@@ -50,8 +52,10 @@ internal class NoiseCandidateExtractor(
     internal val bufferedFrameCount: Int
         get() = history.size + (active?.bufferedFrameCount ?: 0)
 
+    internal val isIdle: Boolean get() = active == null && consecutiveEntry == 0
+
     /** 버퍼에 넘긴 샘플 배열은 호출부에서 수정하거나 재사용하지 않는다. */
-    fun accept(index: Long, dbfs: Double, samples: ShortArray): List<NoiseCandidateEvent> = buildList {
+    fun accept(index: Long, dbfs: Double, samples: ShortArray, mediaPlaying: Boolean = false): List<NoiseCandidateEvent> = buildList {
         require(index in 0 until Long.MAX_VALUE && dbfs.isFinite())
         require(samples.isNotEmpty() && (sampleCount == null || sampleCount == samples.size))
         previousIndex?.let {
@@ -61,7 +65,7 @@ internal class NoiseCandidateExtractor(
         }
         previousIndex = index
         sampleCount = samples.size
-        val frame = Frame(index, dbfs, samples)
+        val frame = Frame(index, dbfs, samples, mediaPlaying)
         val candidate = active
         if (candidate == null) {
             considerEntry(frame, this)
@@ -145,6 +149,7 @@ internal class NoiseCandidateExtractor(
                     // 문맥을 위한 프리롤과 이전 창의 겹침은 새 구간에 포함하지 않는다.
                     newAudio = FrameSpan(maxOf(first, coveredUntil), endExclusive),
                     samples = pcm,
+                    mediaPlaying = window.any { it.index >= coveredUntil && it.mediaPlaying },
                 ),
             )
             coveredUntil = endExclusive

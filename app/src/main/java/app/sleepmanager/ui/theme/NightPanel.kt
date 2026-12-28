@@ -22,6 +22,7 @@ internal fun NightHeading(
     @DrawableRes icon: Int = R.drawable.ic_night,
     onBack: (() -> Unit)? = null,
     backEnabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -46,6 +47,7 @@ internal fun NightHeading(
             }
         }
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        trailing?.invoke()
     }
 }
 

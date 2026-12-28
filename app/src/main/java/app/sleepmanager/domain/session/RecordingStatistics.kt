@@ -4,6 +4,8 @@ import java.util.concurrent.TimeUnit
 
 internal data class TimeSpan(val startMs: Long, val endMs: Long)
 
+internal data class EventStatistics(val count: Int, val durationMs: Long, val hourlyCount: Double?)
+
 internal data class RecordingStatistics(
     val validMs: Long,
     val snoringCount: Int,
@@ -11,20 +13,36 @@ internal data class RecordingStatistics(
     val hourlyCount: Double?,
     val averageIntervalMs: Double?,
     val intervalCount: Int,
+    val sleepTalking: EventStatistics? = null,
 ) {
     companion object {
-        fun calculate(validMs: Long, snoring: List<TimeSpan>, gaps: List<TimeSpan>): RecordingStatistics {
-            val spans = snoring.filter { it.endMs > it.startMs }.distinct().sortedBy { it.startMs }
+        fun calculate(
+            validMs: Long,
+            snoring: List<TimeSpan>,
+            gaps: List<TimeSpan>,
+            sleepTalking: List<TimeSpan>? = null,
+        ): RecordingStatistics {
+            val spans = validSpans(snoring)
+            val summary = summarize(validMs, spans)
             val intervals = validIntervals(spans, gaps)
-            val hourMs = TimeUnit.HOURS.toMillis(1)
             return RecordingStatistics(
                 validMs = validMs,
-                snoringCount = spans.size,
-                snoringMs = unionDuration(spans),
-                hourlyCount = if (validMs >= hourMs) spans.size * hourMs.toDouble() / validMs else null,
+                snoringCount = summary.count,
+                snoringMs = summary.durationMs,
+                hourlyCount = summary.hourlyCount,
                 averageIntervalMs = if (validMs > 0 && intervals.isNotEmpty()) intervals.average() else null,
                 intervalCount = if (validMs > 0) intervals.size else 0,
+                sleepTalking = sleepTalking?.let { summarize(validMs, validSpans(it)) },
             )
+        }
+
+        private fun validSpans(events: List<TimeSpan>) =
+            events.filter { it.endMs > it.startMs }.distinct().sortedBy { it.startMs }
+
+        private fun summarize(validMs: Long, spans: List<TimeSpan>): EventStatistics {
+            val hourMs = TimeUnit.HOURS.toMillis(1)
+            val hourly = if (validMs >= hourMs) spans.size * hourMs.toDouble() / validMs else null
+            return EventStatistics(spans.size, unionDuration(spans), hourly)
         }
 
         private fun unionDuration(spans: List<TimeSpan>): Long {

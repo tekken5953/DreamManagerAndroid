@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import app.sleepmanager.ui.session.ClipDialog
+import app.sleepmanager.ui.session.ClipPanel
 import app.sleepmanager.R
 import app.sleepmanager.data.CalibrationStore
 import app.sleepmanager.domain.session.SessionState
@@ -55,6 +59,9 @@ internal fun SleepManagerScreen(
     onMoveToBackground: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingStart by viewModel.startWarning.collectAsStateWithLifecycle()
+    val choice by viewModel.clipChoice.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val permissionState by permissions.state.collectAsStateWithLifecycle()
     val microphoneAccess = permissionState.microphone
     val notificationAccess = permissionState.notification
@@ -80,6 +87,22 @@ internal fun SleepManagerScreen(
         else -> MainPage.Home
     }
     val pageKey = if (page == MainPage.History) selectedRecord else null
+    LaunchedEffect(page, state) {
+        if (page != MainPage.Recording || !state.canStart) viewModel.cancelStart()
+    }
+    LaunchedEffect(choice.dialog, page, savedCalibration) {
+        if (choice.dialog == ClipDialog.FIRST_START && page != MainPage.Recording) viewModel.dismissClipDialog()
+        if (choice.dialog == ClipDialog.CONTINUE_START) {
+            val calibration = savedCalibration
+            if (page != MainPage.Recording || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+                permissions.refresh().microphone != PermissionAccess.Granted
+            ) {
+                viewModel.dismissClipDialog()
+            } else if (calibration != null && viewModel.continueRecording(calibration)) {
+                preparingRecording = false
+            }
+        }
+    }
     val entrance = remember(page, pageKey) { Animatable(0f) }
     LaunchedEffect(page, pageKey) { entrance.animateTo(1f, tween(220)) }
     val closeHistory: () -> Unit = {
@@ -99,6 +122,45 @@ internal fun SleepManagerScreen(
         if (state.canStart) showRecording = false else onMoveToBackground()
     }
     SleepManagerTheme {
+        if (choice.dialog == ClipDialog.FIRST_START || choice.dialog == ClipDialog.SETTINGS) {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissClipDialog,
+                title = { Text(stringResource(R.string.clip_consent_title)) },
+                text = {
+                    Text(stringResource(R.string.clip_consent_message) +
+                        if (choice.failed) "\n\n" + stringResource(R.string.clip_setting_error) else "")
+                },
+                confirmButton = {
+                    TextButton(enabled = !choice.busy, onClick = { viewModel.chooseClips(true) }) {
+                        Text(stringResource(R.string.clip_enable))
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !choice.busy, onClick = { viewModel.chooseClips(false) }) {
+                        Text(stringResource(R.string.clip_disable))
+                    }
+                },
+            )
+        }
+        if (pendingStart != null && page == MainPage.Recording && state.canStart) {
+            AlertDialog(
+                onDismissRequest = viewModel::cancelStart,
+                title = { Text(stringResource(R.string.media_warning_title)) },
+                text = { Text(stringResource(R.string.media_warning_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (permissions.refresh().microphone != PermissionAccess.Granted) {
+                            viewModel.cancelStart()
+                        } else if (viewModel.confirmStart()) {
+                            preparingRecording = false
+                        }
+                    }) { Text(stringResource(R.string.media_warning_continue)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::cancelStart) { Text(stringResource(R.string.history_cancel)) }
+                },
+            )
+        }
         if (showCalibrationRequired) {
             AlertDialog(
                 onDismissRequest = { showCalibrationRequired = false },
@@ -135,12 +197,14 @@ internal fun SleepManagerScreen(
                         onStop = viewModel::stop,
                         onClose = { showRecording = false },
                         completedResult = result,
+                        clips = { ClipPanel(it, viewModel.clipPlayback) },
                         modifier = pageModifier,
-                        onStart = savedCalibration?.let { calibration ->
+                        onStart = savedCalibration?.takeUnless { choice.busy }?.let { calibration ->
                             {
-                                if (permissions.refresh().microphone == PermissionAccess.Granted) {
+                                if (permissions.refresh().microphone == PermissionAccess.Granted &&
+                                    viewModel.requestRecording(calibration)
+                                ) {
                                     preparingRecording = false
-                                    viewModel.start(calibration)
                                 }
                             }
                         },
@@ -155,7 +219,8 @@ internal fun SleepManagerScreen(
                     }
                     RecordingHistoryScreen(history, selectedRecord, detail, { selectedRecord = it }, closeHistory,
                         modifier = pageModifier, deleteStatus = deleteStatus,
-                        onDelete = viewModel::deleteRecord)
+                        onDelete = viewModel::deleteRecord,
+                        clips = { ClipPanel(it, viewModel.clipPlayback) })
                 }
                 MainPage.Environment -> {
                     val environmentState by environment.state.collectAsStateWithLifecycle()
@@ -196,6 +261,8 @@ internal fun SleepManagerScreen(
                         onEnvironment = { showEnvironment = true },
                         onHistory = { showHistory = true },
                         onAppInfo = { showAppInfo = true },
+                        clipChoice = choice,
+                        onClipSettings = viewModel::openClipSettings,
                         savedCalibration = savedCalibration,
                         modifier = pageModifier
                     )
