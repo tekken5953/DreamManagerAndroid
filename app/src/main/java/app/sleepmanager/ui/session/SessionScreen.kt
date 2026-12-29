@@ -41,7 +41,7 @@ internal fun SessionScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        NightHeading(stringResource(R.string.session_ready))
+        NightHeading(stringResource(R.string.app_name))
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column {
                 Image(
@@ -76,7 +76,7 @@ internal fun SessionScreen(
                 false -> R.string.clip_setting_off
                 null -> R.string.clip_setting
             }
-            NightOutlinedButton(stringResource(label), onClipSettings, R.drawable.ic_tune, enabled = !clipChoice.busy)
+            NightOutlinedButton(stringResource(label), onClipSettings, R.drawable.ic_bookmark, enabled = !clipChoice.busy)
         }
         if (onAppInfo != null) {
             TextButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth()) {

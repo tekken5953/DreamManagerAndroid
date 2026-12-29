@@ -464,4 +464,226 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 
 - 기록 상세에 1열 목록과 원형 재생·일시정지 아이콘, 발생 시각·클립 길이, 회색 휴지통과 삭제 확인창을 적용했다. 녹음 결과는 기존 카드와 탐색 기능을 사용한다.
 - 재검증 명령은 .\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.ClipPlaybackStateTest' --tests 'app.sleepmanager.ui.session.SessionResultTest' :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --offline --no-daemon 이다.
-- 두 작업 공통 결과는 단위 7개 및 APK 빌드 통과, API 34 XML 기준 계측 21개 통과·별도 인자 7개 건너뜀·실패 0개다. 필터·재개·종료 후 아이콘 복귀·삭제 취소와 확정·통계 보존을 검증했다. 실제 음질 청취와 원격 PR CI는 대기한다.
+- 두 작업 공통 결과는 단위 7개 및 APK 빌드 통과, API 34 XML 기준 계측 21개 통과·별도 인자 7개 건너뜀·실패 0개다. 필터·재개·종료 후 아이콘 복귀·삭제 취소와 확정·통계 보존을 검증했다. 실제 음질 청취는 대기하며 원격 CI 결과는 GIT-05에 기록한다.
+
+### GIT-05 다시 듣기 개선 및 CI 수정 PR 병합 · 2026-12-28
+
+- develop 커밋 a72d709 푸시 및 사용자 PR #2 병합 확인. main 병합 커밋은 7c9cfaa다.
+- [PR Android CI #10](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52242824459) 및 [main Android CI #11](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52242841627) 모두 성공. 두 실행의 단위 테스트·디버그 및 계측 APK 빌드·API 34 기기 테스트·리포트 업로드 성공을 GitHub API로 확인했다.
+- CI-FIX-01 및 15-08의 전체 CI 검증을 완료했다. 실기기 야간 검증과 15-09 이후 디자인 개선은 대기한다.
+
+### 15-09 기록 상세 핵심 통계 중심 재배치 · 2026-12-28
+
+- 기록 상세의 유효 녹음 시간을 크게 표시하고 코골이·잠꼬대 의심 횟수를 나란히 배치했다. 좁은 화면이나 큰 글자 설정에서는 세로 배치로 전환한다. 기존 음성 미분석 표시, 미디어 재생 경고 및 클립 저장 실패 안내를 제공한다.
+- 총 경과 시간·누락 시간·누적 지속 시간·시간당 횟수·미분류 소음·평균 발생 간격을 기본 접힘 상태인 상세 통계에 배치했다. 펼치기 버튼은 요약 카드에 있어 클립 목록을 스크롤하기 전에 접근할 수 있다. 녹음 종료 결과는 기존 표시 흐름을 사용한다.
+- RecordingStatisticsTest 4개, SessionResultTest 5개 통과. 앱 및 계측 테스트 Kotlin 컴파일 성공. 기존 기록 상세 테스트에 펼치기·접기 확인을 추가하고 다시 듣기 통합 테스트를 변경된 요약 화면과 연결했다. 기기 실행 및 main 대상 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.SessionResultTest' --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-10 녹음 시작 전 화면 개선 · 2026-12-28
+
+- 준비 화면에 휴대폰 배치 안내, 녹음 시작 버튼, 저장된 환경 기준 및 감지 소리 저장 상태를 표시한다. 최초 동의 전에는 시작 시 선택, 설정 처리 중에는 확인 중으로 표시하고 녹음 알림 권한 안내를 제공한다.
+- 녹음 시작 후 타이머와 실시간 그래프를 표시한다. 기존 시작·권한·저장 동의·미디어 경고 처리 경로를 사용한다.
+- 앱 및 계측 테스트 Kotlin 컴파일과 변경 코드 공백 검사 통과. RecordingStartIntegrationTest에 준비 화면의 안내, 그래프·타이머 미표시 및 저장 선택 후 상태 확인을 추가했다. 기기 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-11 녹음 중 화면 개선 · 2026-12-28
+
+- 상단 조작 카드에 녹음 상태와 큰 경과 시간, 종료 버튼을 배치했다. 고정 폭 숫자를 사용하고 녹음 결과 정리 중에는 상태를 변경하면서 종료 버튼을 비활성화한다.
+- 실시간 소리 크기 그래프는 조작 카드 아래에 배치하고 dBFS 설명을 제공한다. 미디어 재생 및 백그라운드 녹음 안내를 간소화했다.
+- RecordingLevelScreenTest에 녹음 상태·타이머 갱신·종료 요청 및 정리 중 버튼 비활성화 검증을 추가했다. 앱 및 계측 테스트 Kotlin 컴파일·변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-12 환경 설정 준비 화면 개선 · 2026-12-28
+
+- 전체 설정 순서와 현재 단계를 상단에 표시했다. 마이크 확인은 선택임을 명시하고 3초 안에 손뼉을 치는 행동을 강조하며 측정에서 제외한다는 안내를 별도로 표시한다.
+- 조용한 상태·선풍기 및 공조기·최종 취침 상태의 측정 방법을 간소화했다. 기기 사용 단계에 선택 표시를 붙이고 건너뛰기 버튼을 '사용하는 기기가 없어요'로 변경했다.
+- 기존 ViewModel 측정·건너뛰기 경로 검토 및 앱·계측 테스트 Kotlin 컴파일과 변경 코드 공백 검사 통과. EnvironmentScreenTest에 순서 표시 및 선택 단계 안내 검증을 추가했다. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-13 환경 측정 중 화면 개선 · 2026-12-28
+
+- 수집한 PCM 프레임 수와 초당 프레임 수에 따라 남은 시간을 초 단위 올림으로 표시하고 진행 바를 유지한다. 마이크 확인 3초와 환경 측정 10초에 동일한 표시 방식을 적용했다.
+- 각 단계에서 준비·측정 중·완료·오류 상태를 하나의 안내 카드에 배치한다. 시작 및 다음 단계 버튼과 진행 바는 같은 영역을 사용하고 취소·재측정은 보조 버튼으로 표시한다. 기존 오류·선택 단계·저장 경로를 검토했다.
+- EnvironmentScreenTest에 3초·10초·1초 남음 및 취소 후 준비 상태 복귀 검증을 추가했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-14 환경 설정 완료 화면 개선 · 2026-12-28
+
+- 상단에 측정 완료 메시지와 기준 저장 버튼을 배치했다. 저장 중에는 버튼을 비활성화하고 저장 성공 후 완료 메시지와 홈 이동 버튼을 표시한다. 저장 실패 시 오류 안내와 다시 저장하는 경로를 제공한다.
+- 조용한 상태·선풍기 및 공조기·최종 취침 상태의 결과를 측정 완료 또는 건너뜀으로 요약한다. 중앙값·P90·감지 시작 및 종료 기준·dBFS 안내는 상세 측정값 펼침 영역에 표시한다.
+- EnvironmentScreenTest의 기존 저장 실패·재시도·홈 이동 검증에 건너뜀과 상세 값 펼치기·접기, 저장 완료 메시지 확인을 추가했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-15 감지 소리 저장 안내 개선 · 2026-12-28
+
+- 최초 녹음 및 홈의 저장 설정 창에서 미저장 시에도 감지·통계를 이용할 수 있다는 안내를 강조한다. 다시 듣기 기능, 주변 대화 포함 가능성, 기기 내부 보관·백업 제외, 최대 10초·50개·30일·100MB 조건, 홈에서 설정 변경 가능 안내를 짧게 배치했다. 작은 화면과 큰 글자 설정에서는 안내 내용을 스크롤할 수 있다.
+- ClipConsentTest 2개, RecordingStartTest 3개 통과. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기존 녹음 시작 통합 테스트에 안내 문구 확인을 추가했다. 기기 실행 및 전체 PR CI는 대기한다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.ClipConsentTest' --tests 'app.sleepmanager.ui.session.RecordingStartTest' :app:compileDebugAndroidTestKotlin --offline --no-daemon` 이다.
+
+### 15-16 디자인 통합 검증 · 2026-12-28
+
+- API 34 Galaxy_S24 에뮬레이터에서 저장 안내, 환경 준비·실제 측정·선택 단계 건너뜀·저장·상세 값 확인, 녹음 준비·클립 미저장 녹음·종료·기록 상세·통계 펼치기를 직접 확인했다.
+- 화면 검토에서 마이크 확인 단계의 선택 문구가 중간에서 줄바꿈되고 알림 권한 버튼이 주 조작 버튼과 같은 스타일로 표시되는 점을 확인했다. 선택 문구 줄바꿈을 명시하고 휴대폰 위치 안내를 간결하게 수정했으며, 녹음 화면의 알림 권한 버튼은 보조 버튼 스타일로 변경했다.
+- 전체 단위 테스트 71개 통과, 디버그 및 계측 테스트 APK 빌드 성공, API 34 전체 계측 29개 중 22개 통과·조건부 7개 건너뜀·실패 0개. 화면 점검 수정 후에도 동일하게 통과했다. 기존 재생·일시정지·삭제·통계 보존 및 보정·녹음 시작·종료 경로를 검증했다.
+- 재검증 명령은 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --offline --no-daemon` 이다. 에뮬레이터 종료 및 변경 코드 공백 확인 완료. main 대상 PR CI와 실기기 8시간 야간 검증은 대기한다.
+
+### GIT-06 디자인 개선 develop 반영 · 2026-12-28
+
+- 15-09~15-16 디자인 개선 및 검증 결과를 develop에 반영한다. 사용자 요청에 따라 main 대상 PR 생성·CI 검증·병합은 사용자가 진행한다.
+
+### UI-01-01 녹음 종료 클립 목록 통합 · 2026-12-29
+
+- 기록 상세에서만 1열 목록을 선택하던 분기를 제거해 녹음 직후에도 원형 재생·일시정지 버튼, 발생 시각·클립 길이, 회색 삭제 아이콘 및 삭제 확인창을 동일하게 표시한다. 결과 통계는 기존 구성을 유지한다.
+- 기존 ClipPlaybackIntegrationTest의 결과 화면 경로를 RecordingScreen 완료 상태로 연결하고 양쪽의 아이콘 조작·재생 완료·삭제 취소 및 확인·통계 보존 검증을 통합했다.
+- 사용자 Gradle 캐시 잠금 파일 접근 거부는 도구 승인으로 해결했다. `.\gradlew.bat :app:assembleDebug :app:compileDebugAndroidTestKotlin --offline --no-daemon` 성공 및 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+
+### UI-01-02 결과 UI 공통 컴포넌트 재사용 · 2026-12-29
+
+- 두 화면이 공유하는 ResultContent에서 통계 카드와 ClipPanel을 연결하도록 통합했다. 날짜·상태 표시, 클립 누락 안내, 코골이·잠꼬대의 화면 너비별 배치도 공통 컴포넌트를 사용한다. 녹음 직후 상세 통계 표시, 기록 상세 통계 접힘 상태, 삭제 중 클립 숨김, 다른 세션 로딩 처리를 유지한다.
+- 기존 ClipPlaybackIntegrationTest가 두 실제 화면(RecordingScreen, RecordingHistoryScreen)을 사용하도록 변경했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+- 재검증: `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon`.
+
+### UI-01-03 앱 내부 아이콘과 이미지 개선 · 2026-12-29
+
+- 내부 아이콘 14종과 홈 일러스트, 녹음 화면의 음파와 그래프를 점검했다. 클립·기록 삭제 공용 휴지통을 둥근 윤곽선으로 바꾸고 기록·설정·음파·화살표 등 아이콘 총 10종과 홈 일러스트를 수정했다.
+- 벡터 경로 미리보기와 사용 위치를 확인했다. `.\gradlew.bat :app:processDebugResources :app:compileDebugKotlin --offline --no-daemon` 및 리소스 공백 검사 통과. 기기 화면 확인과 main 대상 PR CI는 대기한다.
+
+### UI-01-04 앱 로고 교체 및 미사용 이미지 정리 · 2026-12-29
+
+- 네이비 배경에 초승달·별·음파를 배치했다. 일반·라운드·단색 아이콘이 전경 벡터를 공유한다. API 28 이상에서 anydpi XML이 우선하는 해상도별 PNG 10개와 미참조 시안 4개를 삭제했다. C 시안은 작업 전부터 삭제 상태였다.
+- 원형·둥근 사각형 및 48px 단색 미리보기 확인. `.\gradlew.bat :app:assembleDebug --offline --no-daemon` 성공. aapt2로 APK 매니페스트와 두 아이콘 XML의 리소스 ID 일치 확인. 기기 런처 확인과 main 대상 PR CI는 대기한다.
+
+### UI-01-05 홈·측정 아이콘과 녹음 기록 목록 개선 · 2026-12-29
+
+- 환경 설정에 슬라이더, 감지 소리 저장에 북마크, 입력 확인·측정 취소에 X를 적용했다. 녹음 기록은 현지 시작 날짜로 묶고 카드에 시작 시각과 유효 녹음 시간을 표시한다. 1분 미만은 초로 표시하고 중단·오류 상태도 안내한다.
+- RecordingHistoryScreenTest에 날짜 묶음·시작 시각·시간 표기 확인을 추가했다. `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 및 변경 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+
+### GIT-07 UI 개선 사항 develop 반영 · 2026-12-29
+
+- UI-01-01~05 변경 45개 파일을 커밋(3c3b979)하고 origin/develop에 푸시했다. git diff --cached --check 통과 및 git ls-remote로 원격 커밋 일치를 확인했다. GitHub의 저장소 이전 안내에 따라 실제 원격 저장소는 DreamManagerAndroid다. main 대상 PR CI와 기기 검증은 대기한다.
+
+### PLAN-16-1 수면 타임라인 카드 기획 · 2026-12-29
+
+- UI 시안 — 녹음 결과와 기록 상세에서 통계 아래, 클립 목록 위에 공통 카드를 둔다. 기록 상세의 통계를 접어도 보인다. 기존 카드 여백과 본문 크기를 따르고, 왼쪽 점과 항목명에 맞춰 오른쪽 시각을 정렬한다. 점 색상은 녹음 primary, 코골이 tertiary, 음성 secondary를 쓴다.
+
+~~~text
+타임라인
+● 녹음 시작             23:00
+● 첫 코골이 의심        23:42
+● 첫 음성 감지     다음 날 01:15
+~~~
+
+- 시각이 있는 행은 발생 순으로 배치한다. 분석했지만 감지가 없으면 아래에 ‘미감지’로 표시한다. 음성 분석을 끈 경우 ‘분석 꺼짐’, 분석 여부를 알 수 없고 음성 기록도 없는 경우 ‘기록 없음’으로 표시한다.
+- 기능 개발 — RecordingDetail.result()에서 세션 시작 시각에 종류별 최초 이벤트의 시작 오프셋을 더해 화면 상태에 전달한다. 클립 저장 여부와 무관하다.
+- 검토 — RecordingResultContent의 공통 배치와 색상, RecordingEntities 및 SessionUiState의 데이터 경로 확인. 기획 문서만 변경해 빌드·테스트 생략.
+
+### PLAN-16-2 시간대별 코골이 그래프 기획 · 2026-12-29
+
+녹음 결과와 기록 상세에서 타임라인 아래, 클립 목록 위에 같은 NightPanel을 둔다. 기록 상세의 통계를 접어도 그래프는 보인다.
+
+~~~text
+시간대별 코골이 의심
+
+23시   ███           3회
+       23:30부터
+──── 다음 날 ───────────
+00시   ███████       7회
+01시   ███████████  11회
+02시                 0회
+03시   ██            2회
+       일부 누락
+04시                누락
+       04:15까지
+~~~
+
+#### 뷰 구현 · UI-16-4
+
+- 기존 카드의 안쪽 여백 18dp, 행 간격 10dp, 화면별 카드 간격 16dp(결과)·12dp(상세)를 유지한다. 제목은 titleMedium, 시각과 횟수는 bodyMedium, 보조 문구는 bodySmall을 쓴다.
+- 왼쪽 시각과 오른쪽 횟수 열의 폭은 각 열에서 가장 긴 값에 맞춘다. 가운데 둥근 민트색(tertiary) 막대는 높이 8dp로, 최댓값에 비례해 그린다. 1회 이상인 최다 행은 동률까지 횟수를 굵게 강조한다. 큰 글씨로 공간이 좁으면 막대를 시각·횟수 아래로 옮긴다.
+- 날짜가 바뀌면 첫 행 위에 ‘다음 날’ 구분선을 넣는다. 첫날 이후 두 번째 자정부터는 월·일을 쓴다. 정각을 벗어난 시작·종료 시각만 보조 문구로 표시한다. 한 시간대 안에서 끝나면 ‘23:10–23:45’처럼 합친다.
+- 유효 녹음이 있고 감지가 없으면 막대 없이 ‘0회’를 표시한다. 전부 0회여도 시간 행을 유지하고 강조를 생략한다. 일부 누락은 관측 횟수 아래 ‘일부 누락’을 붙이고, 구간 전체가 빠졌다면 횟수 자리에 ‘누락’을 쓴다. 세션 전체에 유효 시간이 없으면 카드 본문에 ‘계산 불가’만 표시한다.
+
+#### 집계 개발 · DOMAIN-16-8
+
+- 세션 시작 시각과 경과 시간으로 녹음 범위를 정하고 현지 시각의 매 정각에서 나눈다. 각 구간은 시작을 포함하고 끝을 제외한다. 첫 구간과 마지막 구간은 실제 녹음 범위로 제한한다.
+- RecordingStatistics의 유효 구간 선별과 중복 제거를 재사용한다. 코골이 의심 이벤트는 시작한 구간에 한 번만 센다. 기존 시간당 평균과 별도로 1시간 미만 녹음도 실제 횟수를 제공한다.
+- 각 구간과 겹치는 누락 시간의 합집합으로 누락 여부를 판정한다. ViewModel은 시간 범위·횟수·누락 상태를 화면 상태로 전달한다. 뷰는 예시 데이터로 독립 구현할 수 있다.
+
+검토 결과 — RecordingResultContent, NightPanel, Theme와 기존 집계 코드를 대조했다. 시안의 23:30~다음 날 04:15는 6개 행, 관측 합계 23회다. 23:59에 시작해 00:01에 끝난 이벤트는 23시 행에만, 00:00에 시작한 이벤트는 00시 행에만 포함한다. 문서 기획으로 빌드·테스트는 생략했다.
+
+### UI-16-3 수면 타임라인 Compose 뷰 구현 · 2026-12-29
+
+- RecordingTimelineCard에서 NightPanel과 테마 색상을 재사용하고, 항목별 점·왼쪽 제목·오른쪽 시각 및 상태를 표시한다. 정렬된 행을 입력받으며 예시 데이터는 Preview에서만 사용한다.
+- 정상 감지, 미감지, 음성 분석 꺼짐, 이전 기록·큰 글씨 Preview 4종 구성. 결과·기록 상세에 실제 데이터 연결 및 Preview 렌더링 확인은 대기한다.
+- 최초 Gradle 실행은 샌드박스의 C:\.gradle 잠금 폴더 생성 실패로 중단됐다. 사용자 Gradle 캐시를 사용해 재실행하고 StringRes 대상 경고 수정 후 `.\gradlew.bat :app:compileDebugKotlin --offline --no-daemon` 통과. 전체 CI 및 기기 검증은 대기한다.
+
+### UI-16-4 시간대별 코골이 가로 그래프 구현 · 2026-12-29
+
+- HourlySnoringCard에서 NightPanel, 민트색 8dp 막대, 가장 넓은 시각·횟수 열의 폭 측정 및 최다 횟수 강조를 적용했다. 좁은 화면에서 막대를 아래로 배치한다.
+- 자정 경과와 부분·전체 누락, 전부 0회, 계산 불가, 큰 글씨 Preview 4종을 구성했다. 실제 집계 및 결과·기록 상세 연동은 후속 작업으로 대기한다.
+- 사용자 Gradle 캐시를 사용한 `.\gradlew.bat :app:compileDebugKotlin --offline --no-daemon` 통과. Preview 실제 렌더링, 기기 확인 및 전체 CI는 미실행.
+
+### DOMAIN-16-5 최초 감지 시각 계산 · 2026-12-29
+
+- RecordingStatistics에서 기존 유효 이벤트 정렬·중복 제거 결과의 최초 코골이·음성 시작 오프셋을 산출한다. RecordingTimeline이 세션 시작 시각에 오프셋을 더하고 SessionResult가 화면 상태에 제공한다. 클립 저장 여부와 무관하다.
+- 감지 기록이 있으면 이전 설정과 관계없이 표시하고, 미감지·분석 꺼짐·기록 없음 상태를 구분한다. 유효 녹음 시간이 없고 감지 기록도 없으면 기록 없음으로 처리한다.
+- `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.SessionResultTest' --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' --offline --no-daemon` 통과(11개). 자정 통과·정렬·중복·잘못된 길이·분석 설정·이전 기록 호환 확인. 실제 화면 연동 및 전체 CI는 대기한다.
+
+### FIX-16-6 타임라인 항목 정리 · 2026-12-29
+
+- 사용자 요청에 따라 타임라인 표시 항목을 녹음 시작, 첫 코골이 의심, 첫 음성 감지로 확정하고 기존 기획과 문자열 리소스 및 항목 정의를 정리했다.
+- Kotlin 컴파일 및 SessionResultTest·RecordingStatisticsTest 11개 통과. 실제 화면 연동은 대기한다.
+
+### DOMAIN-16-8 시간대별 코골이 횟수 집계 · 2026-12-29
+
+- 기록 조회 시 기기 시간대의 정각과 오프셋 전환을 기준으로 나누고, 중복 제거한 코골이 시작 건수를 구간별로 집계한다. 누락 시간은 구간별 합집합으로 계산하며 경과 시간이 없으면 유효 시간과 누락 시간을 합산한다.
+- 23:30~00:30 예시에서 자정을 걸친 이벤트는 23시, 정각 시작은 00시로 집계해 2회와 1회의 합계 3회를 확인했다. 부분 녹음·전체 누락·서머타임·과거 기록도 검증했다.
+- `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' --tests 'app.sleepmanager.ui.session.SessionResultTest' --offline --no-daemon` 16개 통과. 그래프 연동과 main 대상 PR 전체 CI는 대기한다.
+
+### UI-16-9 첫 감지 경과 시간 표시 · 2026-12-29
+
+- 첫 감지 카드에서 코골이·잠꼬대 의심의 최초 이벤트 시작 오프셋을 경과 시간으로 강조하고, 실제 감지 시각을 보조 표시한다. 녹음 시작 행은 제거했다. 감지 순서대로 표시하며 미감지·분석 꺼짐·기록 없음 상태를 유지한다.
+- 공통 ResultContent에 실제 SessionResult.timeline을 연결해 녹음 종료 결과와 기록 상세에서 표시한다. 기존 시간 표시 형식을 재사용해 1분 미만은 초, 1시간 이상은 시간·분으로 표시한다.
+- Kotlin 컴파일 및 SessionResultTest·RecordingStatisticsTest 17개 통과. 자정 경과·1분 미만·1시간 이상·분석 설정 확인. 실제 화면 렌더링과 가로 그래프 연동은 대기한다.
+
+### UI-16-10 시간대별 코골이 그래프 연동 · 2026-12-29
+
+- ResultContent의 첫 감지 카드 아래에 snoringByHour를 연결했다. 정각·자정·이후 날짜·부분 녹음과 누락 상태를 집계값에 따라 표시하고, 반복되는 현지 시각에는 UTC 오프셋을 표시한다.
+- Preview도 실제 집계 경로를 사용하도록 변경했다. 23:30~04:15 예시에는 3·7·11·0·2회 및 전체 누락 행이 포함된다.
+- Kotlin 컴파일 및 SessionResultTest·RecordingStatisticsTest 17개 통과. 실제 화면 렌더링과 main 대상 PR 전체 CI는 대기한다.
+
+### REVIEW-16-11 첫 감지·시간대별 그래프 통합 검증 · 2026-12-29
+
+- 상세 통계와 그래프에서 겹친 누락 시간을 같은 합집합으로 계산하고, 정렬된 누락 구간을 순서대로 처리했다. 녹음 범위를 벗어난 음성 이벤트도 제외했다. 1초 미만 최초 감지는 ‘시작 직후’, 1분 미만 구간은 초 단위로 표시하고 양수 막대에 최소 폭을 적용했다.
+- 단위 테스트 18개와 앱·기기 테스트 APK 빌드 통과. 재검증은 `.\gradlew.bat :app:testDebugUnitTest --tests 'app.sleepmanager.ui.session.SessionResultTest' --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' :app:assembleDebug :app:assembleDebugAndroidTest --offline --no-daemon`으로 진행한다.
+- API 34 에뮬레이터의 예시 기록에서 녹음 결과의 42초 후·1시간 15분 후, 자정 구분, 1회·2회 막대와 일부·전체 누락을 확인했다. 글씨 200%의 기록 상세에서 미감지·분석 꺼짐·0회·20초 구간 표시를 확인했다.
+- 클립 테스트 2건이 필터 선택과 삭제 확인에서 실패했다. 클립 행으로 스크롤한 뒤 클릭 가능한 필터를 선택하고 대화상자 안의 삭제 버튼을 지정했다. 필터 적용 후 다른 유형이 사라지는 검증도 추가했다.
+- 기기 테스트 APK 재빌드·설치 후 `adb shell am instrument -w -e class app.sleepmanager.ui.session.RecordingResultCardsTest,app.sleepmanager.ui.session.RecordingHistoryScreenTest,app.sleepmanager.ui.session.ClipPlaybackIntegrationTest app.sleepmanager.test/androidx.test.runner.AndroidJUnitRunner` 5개 통과. 에뮬레이터 종료 확인. main 대상 PR 전체 CI 대기.
+### UI-16-12 첫 감지·시간대별 그래프 상세 통계 배치 · 2026-12-29
+
+- 녹음 결과와 기록 상세 모두 요약 통계를 먼저 표시하고, 상세 통계 보기·접기에 기존 상세 통계와 첫 감지·시간대별 코골이 의심 카드를 연결했다. 세션별 기본 접힘 상태를 적용했다.
+- 두 화면의 기존 기기 테스트에 초기 숨김·펼치기·접기 검증을 추가했다. `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 기본 Gradle 캐시 경로의 잠금 파일 생성 실패는 사용자 Gradle 캐시로 지정해 해결했다. 실제 기기 테스트 및 main 대상 PR CI는 대기한다.
+
+### UI-16-13 다시 듣기 필터 탭 개선 · 2026-12-29
+
+- 전체·미분류·코골이·잠꼬대 필터를 가로 스크롤 없이 배치하고 좁은 화면과 큰 글씨에서는 자동 줄바꿈을 적용했다. 클립 제목과 삭제 확인에는 기존 유형 이름을 유지한다.
+- 기존 클립 통합 테스트의 필터 선택 문구를 변경하고 전체 필터 표시 검증을 추가했다. `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 실제 기기 화면과 main 대상 PR CI 검증은 대기한다.
+
+### UI-16-14 시간대별 그래프 헤더 개선 · 2026-12-29
+
+- 녹음 시작·종료 시각을 제목 우측에 HH:mm~HH:mm 형식으로 표시하고 첫·마지막 구간의 중복 시각 안내를 제거했다. 1분 미만은 초 단위 표시를 유지하고 공간이 부족하면 시간 범위를 제목 아래 우측에 표시한다.
+- 기존 화면 테스트의 자정 경과·짧은 녹음 예상 문구를 갱신했다. `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 실제 기기 화면 검증 대기.
+
+### UI-16-15 앱 다이얼로그 및 다시 듣기 목록 개선 · 2026-12-29
+
+- 감지 소리 저장 선택·미디어 재생 경고·환경 설정 안내·기록 삭제·클립 삭제에 공통 NightDialog를 적용했다. 기존 테마 색상·아이콘·버튼을 재사용하고 삭제 강조, 긴 본문 스크롤, 기존 확인·취소 콜백을 유지했다.
+- 다시 듣기 제목의 개수를 현재 필터의 표시 목록에서 계산한다. 통합 테스트에 전체·미분류·잠꼬대 선택과 삭제 이후 개수 확인을 추가했다. `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 실제 화면 및 main 대상 PR CI 검증 대기.
+
+### UI-16-16 앱 런처 아이콘 여백 개선 · 2026-12-29
+
+- [Android 적응형 아이콘 가이드](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)의 크기 기준을 참고해 108dp 배경·뷰포트를 유지하고 내부 로고 벡터를 중심 기준 82% 크기로 축소했다. 일반·원형·단색 아이콘에 공통 적용한다.
+- 원본 벡터 경로 동일 여부와 약 49dp 로고 크기를 확인했다. `:app:processDebugResources --offline --no-daemon` 통과. 실제 휴대폰 런처의 원형 마스크 적용 결과는 확인 대기.
+
+### UI-16-17 메인 화면 제목 변경 · 2026-12-29
+
+- 홈 화면 제목에 기존 `app_name` 리소스(수면 매니저)를 연결했다. 녹음 준비·진행 화면의 제목은 기존 `session_ready`를 사용한다. 관련 문자열과 호출 경로 확인 완료. 단순 문구 변경으로 빌드·테스트 실행 생략.

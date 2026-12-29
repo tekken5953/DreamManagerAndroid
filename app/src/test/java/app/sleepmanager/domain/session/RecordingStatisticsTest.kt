@@ -2,8 +2,88 @@ package app.sleepmanager.domain.session
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.time.ZonedDateTime
 
 class RecordingStatisticsTest {
+    private val start = ZonedDateTime.parse("2026-12-29T23:30:00+09:00[Asia/Seoul]")
+    private val hour = 3_600_000L
+
+    @Test fun midnightUsesEventStartsAndCountsDuplicatesOnce() {
+        val midnight = hour / 2
+        val crossing = TimeSpan(midnight - 100, midnight + 100)
+        val stats = RecordingStatistics.calculate(
+            validMs = hour,
+            snoring = listOf(TimeSpan(midnight, midnight + 500), crossing, crossing,
+                TimeSpan(0, 100), TimeSpan(hour, hour + 100), TimeSpan(500, 500)),
+            gaps = emptyList(),
+            window = RecordingWindow(start.toInstant().toEpochMilli(), hour, start.zone),
+        )
+        val rows = stats.snoringByHour
+        assertEquals(listOf(2, 1), rows.map { it.count })
+        assertEquals(stats.snoringCount, rows.sumOf { it.count })
+        assertEquals(start, rows.first().start)
+        assertEquals(start.plusMinutes(30), rows.last().start)
+        assertEquals(start.plusHours(1), rows.last().endExclusive)
+    }
+
+    @Test fun overlappingGapsAreClippedAndMergedWithinEachHour() {
+        val midnight = hour / 2
+        val stats = RecordingStatistics.calculate(
+            validMs = hour - 300,
+            snoring = emptyList(),
+            gaps = listOf(TimeSpan(midnight + 500, midnight + hour + 200),
+                TimeSpan(midnight - 100, midnight + 1000)),
+            window = RecordingWindow(start.toInstant().toEpochMilli(), 2 * hour, start.zone),
+        )
+        val rows = stats.snoringByHour
+        assertEquals(listOf(100L, hour, 200L), rows.map { it.missingMs })
+        assertEquals(rows.sumOf { it.missingMs }, stats.gapMs)
+        assertEquals(listOf(false, true, false), rows.map { it.fullyMissing })
+        assertTrue(rows.all { it.count == 0 })
+    }
+
+    @Test fun partialRecordingEndingOnTheHourHasNoExtraRow() {
+        val window = RecordingWindow(start.toInstant().toEpochMilli(), hour / 2, start.zone)
+        val stats = RecordingStatistics.calculate(hour / 2, listOf(TimeSpan(0, 100)), emptyList(), window = window)
+        assertNull(stats.hourlyCount)
+        assertEquals(1, stats.snoringByHour.single().count)
+        assertEquals(start.plusMinutes(30), stats.snoringByHour.single().endExclusive)
+        assertTrue(RecordingStatistics.calculate(0, emptyList(), emptyList(), window = window).snoringByHour.isEmpty())
+    }
+
+    @Test fun missingElapsedTimeIncludesGapsBeforeTheLastEvent() {
+        val stats = RecordingStatistics.calculate(
+            validMs = hour / 2,
+            snoring = listOf(TimeSpan(hour / 2, hour / 2 + 100)),
+            gaps = listOf(TimeSpan(0, 1000), TimeSpan(500, 1000)),
+            window = RecordingWindow(start.toInstant().toEpochMilli(), 0, start.zone),
+        )
+        assertEquals(listOf(0, 1), stats.snoringByHour.map { it.count })
+        assertEquals(start.plusMinutes(30).plusSeconds(1), stats.snoringByHour.last().endExclusive)
+    }
+
+    @Test fun repeatedClockHourKeepsBothOffsets() {
+        val local = ZonedDateTime.parse("2026-11-01T01:00:00-04:00[America/New_York]")
+        val stats = RecordingStatistics.calculate(
+            validMs = 2 * hour,
+            snoring = listOf(TimeSpan(hour, hour + 100)),
+            gaps = emptyList(),
+            window = RecordingWindow(local.toInstant().toEpochMilli(), 2 * hour, local.zone),
+        )
+        assertEquals(listOf(local, local.plusHours(1)), stats.snoringByHour.map { it.start })
+        assertEquals(listOf(0, 1), stats.snoringByHour.map { it.count })
+    }
+
+    @Test fun bothDetectionsUseTheSameRecordingBoundaries() {
+        val events = listOf(TimeSpan(-300, 50), TimeSpan(1000, 1200))
+        val stats = RecordingStatistics.calculate(1000, events, emptyList(), events,
+            RecordingWindow(start.toInstant().toEpochMilli(), 1000, start.zone))
+        assertNull(stats.firstSpeechOffsetMs)
+        assertNull(stats.firstSnoringOffsetMs)
+        assertEquals(0, stats.sleepTalking?.count)
+        assertEquals(0, stats.snoringByHour.single().count)
+    }
+
     @Test fun zeroTimeAndEmptyIntervals() {
         val empty = RecordingStatistics.calculate(0, emptyList(), emptyList())
         assertEquals(0, empty.snoringCount)

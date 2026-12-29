@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +44,7 @@ import app.sleepmanager.ui.session.RecordingScreen
 import app.sleepmanager.ui.session.SessionScreen
 import app.sleepmanager.ui.session.SessionViewModel
 import app.sleepmanager.ui.theme.Midnight
+import app.sleepmanager.ui.theme.NightDialog
 import app.sleepmanager.ui.theme.Twilight
 import app.sleepmanager.ui.theme.SleepManagerTheme
 
@@ -123,55 +122,55 @@ internal fun SleepManagerScreen(
     }
     SleepManagerTheme {
         if (choice.dialog == ClipDialog.FIRST_START || choice.dialog == ClipDialog.SETTINGS) {
-            AlertDialog(
+            NightDialog(
                 onDismissRequest = viewModel::dismissClipDialog,
-                title = { Text(stringResource(R.string.clip_consent_title)) },
-                text = {
-                    Text(stringResource(R.string.clip_consent_message) +
-                        if (choice.failed) "\n\n" + stringResource(R.string.clip_setting_error) else "")
-                },
-                confirmButton = {
-                    TextButton(enabled = !choice.busy, onClick = { viewModel.chooseClips(true) }) {
-                        Text(stringResource(R.string.clip_enable))
-                    }
-                },
-                dismissButton = {
-                    TextButton(enabled = !choice.busy, onClick = { viewModel.chooseClips(false) }) {
-                        Text(stringResource(R.string.clip_disable))
-                    }
-                },
-            )
+                title = stringResource(R.string.clip_consent_title),
+                icon = R.drawable.ic_shield,
+                confirmLabel = stringResource(R.string.clip_enable),
+                onConfirm = { viewModel.chooseClips(true) },
+                dismissLabel = stringResource(R.string.clip_disable),
+                onDismissButton = { viewModel.chooseClips(false) },
+                actionsEnabled = !choice.busy,
+            ) {
+                Text(stringResource(R.string.clip_consent_message),
+                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.clip_consent_listen))
+                Text(stringResource(R.string.clip_consent_privacy))
+                Text(stringResource(R.string.clip_consent_limits), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.clip_consent_change), style = MaterialTheme.typography.bodySmall)
+                if (choice.failed) {
+                    Text(stringResource(R.string.clip_setting_error), color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
         if (pendingStart != null && page == MainPage.Recording && state.canStart) {
-            AlertDialog(
+            NightDialog(
                 onDismissRequest = viewModel::cancelStart,
-                title = { Text(stringResource(R.string.media_warning_title)) },
-                text = { Text(stringResource(R.string.media_warning_message)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        if (permissions.refresh().microphone != PermissionAccess.Granted) {
-                            viewModel.cancelStart()
-                        } else if (viewModel.confirmStart()) {
-                            preparingRecording = false
-                        }
-                    }) { Text(stringResource(R.string.media_warning_continue)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::cancelStart) { Text(stringResource(R.string.history_cancel)) }
-                },
-            )
-        }
-        if (showCalibrationRequired) {
-            AlertDialog(
-                onDismissRequest = { showCalibrationRequired = false },
-                title = { Text(stringResource(R.string.environment_title)) },
-                text = { Text(stringResource(R.string.session_calibration_required_message)) },
-                confirmButton = {
-                    TextButton(onClick = { showCalibrationRequired = false }) {
-                        Text(stringResource(R.string.session_confirm))
+                title = stringResource(R.string.media_warning_title),
+                icon = R.drawable.ic_wave,
+                confirmLabel = stringResource(R.string.media_warning_continue),
+                onConfirm = {
+                    if (permissions.refresh().microphone != PermissionAccess.Granted) {
+                        viewModel.cancelStart()
+                    } else if (viewModel.confirmStart()) {
+                        preparingRecording = false
                     }
                 },
-            )
+                dismissLabel = stringResource(R.string.history_cancel),
+            ) {
+                Text(stringResource(R.string.media_warning_message))
+            }
+        }
+        if (showCalibrationRequired) {
+            NightDialog(
+                onDismissRequest = { showCalibrationRequired = false },
+                title = stringResource(R.string.environment_title),
+                icon = R.drawable.ic_tune,
+                confirmLabel = stringResource(R.string.session_confirm),
+                onConfirm = { showCalibrationRequired = false },
+            ) {
+                Text(stringResource(R.string.session_calibration_required_message))
+            }
         }
         Scaffold(
             modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Midnight, Twilight))),
@@ -197,6 +196,8 @@ internal fun SleepManagerScreen(
                         onStop = viewModel::stop,
                         onClose = { showRecording = false },
                         completedResult = result,
+                        savedCalibration = savedCalibration,
+                        clipChoice = choice,
                         clips = { ClipPanel(it, viewModel.clipPlayback) },
                         modifier = pageModifier,
                         onStart = savedCalibration?.takeUnless { choice.busy }?.let { calibration ->
@@ -220,7 +221,7 @@ internal fun SleepManagerScreen(
                     RecordingHistoryScreen(history, selectedRecord, detail, { selectedRecord = it }, closeHistory,
                         modifier = pageModifier, deleteStatus = deleteStatus,
                         onDelete = viewModel::deleteRecord,
-                        clips = { ClipPanel(it, viewModel.clipPlayback, historyDetail = true) })
+                        clips = { ClipPanel(it, viewModel.clipPlayback) })
                 }
                 MainPage.Environment -> {
                     val environmentState by environment.state.collectAsStateWithLifecycle()

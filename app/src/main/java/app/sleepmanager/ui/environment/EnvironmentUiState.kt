@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import app.sleepmanager.R
 import app.sleepmanager.domain.calibration.Calibration
 import app.sleepmanager.domain.calibration.StageAnalysis
+import app.sleepmanager.domain.audio.PCM_FRAMES_PER_SECOND
 
 internal enum class EnvironmentStage(
     @get:StringRes val title: Int,
@@ -18,7 +19,10 @@ internal sealed interface EnvironmentReading {
     data object Ready : EnvironmentReading
     data object InputCheckReady : EnvironmentReading
     data object InputCheckCancelling : EnvironmentReading
-    data class Measuring(val inputCheck: Boolean, val frames: Int, val total: Int) : EnvironmentReading
+    data class Measuring(val inputCheck: Boolean, val frames: Int, val total: Int) : EnvironmentReading {
+        val remainingSeconds: Int
+            get() = ((total - frames).coerceAtLeast(0) + PCM_FRAMES_PER_SECOND - 1) / PCM_FRAMES_PER_SECOND
+    }
     data class Measured(val analysis: StageAnalysis.Valid) : EnvironmentReading
     data class Invalid(val analysis: StageAnalysis.Invalid) : EnvironmentReading
     data class InputChecked(val peakDbfs: Double) : EnvironmentReading

@@ -8,6 +8,8 @@ import app.sleepmanager.data.RecordingClip
 import app.sleepmanager.domain.detection.NoiseType
 import app.sleepmanager.domain.session.PlaybackStatus
 import app.sleepmanager.domain.session.RecordingStatistics
+import app.sleepmanager.domain.session.RecordingTimeline
+import app.sleepmanager.domain.session.RecordingWindow
 import app.sleepmanager.domain.session.TimeSpan
 
 internal sealed interface RecordLoad<out T> {
@@ -20,9 +22,13 @@ internal data class SessionResult(
     val session: RecordingSession,
     val statistics: RecordingStatistics,
     val unclassifiedCount: Int = 0,
-    val gapMs: Long = 0,
     val clips: List<ClipItem> = emptyList(),
 ) {
+    val gapMs: Long get() = statistics.gapMs
+
+    val timeline: RecordingTimeline
+        get() = RecordingTimeline.calculate(session.startedAtMs, statistics, session.speechAnalysisEnabled)
+
     val totalClipBytes: Long
         get() = clips.sumOf { it.clip.bytes }
 
@@ -54,9 +60,9 @@ internal fun RecordingDetail.result(): SessionResult {
             spans(NoiseType.SUSPECTED_SNORING),
             gaps.map { TimeSpan(it.startMs, it.endMs) },
             sleepTalking = speech.takeIf { session.speechAnalysisEnabled == true || it.isNotEmpty() },
+            window = RecordingWindow(session.startedAtMs, session.elapsedMs),
         ),
         events.count { it.type == NoiseType.UNCLASSIFIED.name },
-        gaps.sumOf { (it.endMs - it.startMs).coerceAtLeast(0) },
         clips.mapNotNull { clip ->
             events.find { it.startMs == clip.startMs && it.endMs == clip.endMs }?.let { event ->
                 NoiseType.entries.find { it.name == event.type }?.let { ClipItem(clip, it, event.peakDbfs) }

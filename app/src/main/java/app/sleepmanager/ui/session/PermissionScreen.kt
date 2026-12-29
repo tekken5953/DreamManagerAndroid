@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.sleepmanager.R
 import app.sleepmanager.ui.theme.NightButton
+import app.sleepmanager.ui.theme.NightOutlinedButton
 import app.sleepmanager.ui.theme.NightPanel
 
 @Composable
@@ -76,6 +77,6 @@ internal fun PermissionPrompt(
     }
     NightPanel {
         Text(explanation)
-        NightButton(label, onRequest, icon)
+        NightOutlinedButton(label, onRequest, icon)
     }
 }

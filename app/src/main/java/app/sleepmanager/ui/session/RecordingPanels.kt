@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,7 +33,6 @@ import app.sleepmanager.ui.theme.NightPanel
 internal fun RecordingControls(
     state: SessionState,
     monitor: RecordingMonitor,
-    onStart: (() -> Unit)?,
     onStop: () -> Unit,
 ) {
     NightPanel {
@@ -39,34 +40,38 @@ internal fun RecordingControls(
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (state == SessionState.Recording) LiveSignal(monitor.levels.lastOrNull())
-                Text(stringResource(R.string.recording_elapsed), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(when (state) {
+                    SessionState.Recording -> R.string.session_recording
+                    SessionState.Paused -> R.string.session_paused
+                    else -> R.string.session_stopping
+                }), color = if (state == SessionState.Recording) MaterialTheme.colorScheme.tertiary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleLarge)
             }
+            Text(stringResource(R.string.recording_elapsed), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium)
             Text(recordingTime(monitor.elapsedMs, R.string.recording_timer),
-                style = MaterialTheme.typography.displaySmall)
-            if (state == SessionState.Ready) {
-                NightButton(stringResource(R.string.recording_start), { onStart?.invoke() }, R.drawable.ic_microphone,
-                    enabled = onStart != null)
-            } else {
-                NightButton(
-                    stringResource(if (state == SessionState.Stopping) R.string.session_stopping else R.string.session_stop),
-                    onStop, R.drawable.ic_stop, enabled = state == SessionState.Recording, destructive = true,
-                )
-            }
+                style = MaterialTheme.typography.displayMedium,
+                fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.primary)
+            NightButton(
+                stringResource(R.string.session_stop),
+                onStop, R.drawable.ic_stop, enabled = state == SessionState.Recording, destructive = true,
+            )
         }
     }
 }
 
 @Composable
-internal fun RecordingLevelPanel(state: SessionState, monitor: RecordingMonitor) {
+internal fun RecordingLevelPanel(monitor: RecordingMonitor) {
     NightPanel {
         Text(stringResource(R.string.recording_graph_title), style = MaterialTheme.typography.titleMedium)
         val latest = monitor.levels.lastOrNull()
         if (latest == null) {
-            Text(stringResource(if (state == SessionState.Ready) R.string.recording_ready_notice else R.string.recording_graph_waiting),
-                style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.recording_graph_waiting),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Text(stringResource(R.string.recording_level, latest), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.recording_level, latest), style = MaterialTheme.typography.titleLarge)
         }
         DecibelGraph(monitor.levels)
         Text(stringResource(R.string.recording_graph_window), color = MaterialTheme.colorScheme.onSurfaceVariant,

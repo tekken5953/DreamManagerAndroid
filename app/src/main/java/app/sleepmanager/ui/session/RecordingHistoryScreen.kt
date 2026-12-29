@@ -50,9 +50,10 @@ internal fun RecordingHistoryScreen(
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (selectedId != null) {
-                item { ResultContent(if (result != null && selectedResult == null) RecordLoad.Loading else detail) }
-                if (selectedResult != null && deleteStatus != DeleteStatus.Deleting) {
-                    item { clips(selectedResult) }
+                item(key = selectedId) {
+                    ResultContent(if (result != null && selectedResult == null) RecordLoad.Loading else detail,
+                        historyDetail = true,
+                        clips = { if (deleteStatus != DeleteStatus.Deleting) clips(it) })
                 }
             } else {
                 item {
