@@ -5,6 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -91,7 +96,16 @@ class ClipPlaybackIntegrationTest {
             val totalSize = context.getString(R.string.clip_total_size, Formatter.formatFileSize(context, initial.totalClipBytes))
             compose.onNodeWithText(totalSize).assertExists()
             compose.onNodeWithText("녹음 시작 시 미디어가 재생 중이었습니다.", substring = true).assertExists()
-            compose.onAllNodesWithText("잠꼬대 의심", substring = false)[0].performScrollTo().performClick()
+            compose.onNodeWithText("코골이 의심 #01").performScrollTo().assertIsDisplayed()
+            compose.onNode(hasText("전체") and hasClickAction()).performScrollTo().assertIsDisplayed()
+            for (label in listOf("미분류", "코골이", "잠꼬대")) {
+                compose.onNode(hasText(label) and hasClickAction()).assertIsDisplayed()
+            }
+            compose.onNode(hasText("미분류") and hasClickAction()).performClick()
+            compose.onNodeWithText("다시 듣기 0개").assertExists()
+            compose.onNode(hasText("잠꼬대") and hasClickAction()).performScrollTo().performClick()
+            compose.onNodeWithText("다시 듣기 1개").assertExists()
+            compose.onNodeWithText("코골이 의심 #01").assertDoesNotExist()
             compose.onNodeWithText("잠꼬대 의심 #01").performScrollTo().assertExists()
             compose.onNodeWithText(totalSize).assertExists()
             fun control(label: String) = compose.onNodeWithContentDescription(label)
@@ -114,10 +128,10 @@ class ClipPlaybackIntegrationTest {
             compose.onNodeWithText("취소").performClick()
             compose.onNodeWithText("잠꼬대 의심 #01").assertExists()
             compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
-            compose.onNodeWithText("삭제").performClick()
+            compose.onNode(hasText("삭제") and hasAnyAncestor(isDialog())).performClick()
             compose.waitUntil(5000) {
                 playback.state.value.deleting == null &&
-                    compose.onAllNodesWithText("다시 듣기 1개").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("다시 듣기 0개").fetchSemanticsNodes().isNotEmpty()
             }
             val saved = runBlocking { requireNotNull(repository.detail("playback").first()).result() }
             assertEquals(1, saved.clips.size)
@@ -126,6 +140,8 @@ class ClipPlaybackIntegrationTest {
             assertTrue(saved.totalClipBytes < initial.totalClipBytes)
             val remainingSize = context.getString(R.string.clip_total_size, Formatter.formatFileSize(context, saved.totalClipBytes))
             compose.onNodeWithText(remainingSize).assertExists()
+            compose.onNode(hasText("전체") and hasClickAction()).performScrollTo().performClick()
+            compose.onNodeWithText("다시 듣기 1개").assertExists()
             compose.runOnIdle {
                 playback.toggle(initial.clips.last())
                 assertTrue(playback.state.value.failed)

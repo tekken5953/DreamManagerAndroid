@@ -35,6 +35,8 @@ internal fun ResultContent(
     historyDetail: Boolean = false,
     clips: @Composable (SessionResult) -> Unit = {},
 ) {
+    val value = (result as? RecordLoad.Loaded)?.value
+    var expanded by rememberSaveable(value?.session?.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(if (historyDetail) 12.dp else 16.dp)) {
         NightPanel {
             when (result) {
@@ -46,19 +48,22 @@ internal fun ResultContent(
                         Text(stringResource(R.string.history_empty))
                     } else {
                         ResultHeader(value, historyDetail)
-                        if (historyDetail) {
-                            HistoryResultSummary(value)
-                        } else {
+                        ResultSummary(value, expanded) { expanded = !expanded }
+                        if (expanded) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(stringResource(R.string.statistics_valid, duration(value.statistics.validMs)), style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary)
                             DetailedStatistics(value)
                         }
                     }
                 }
             }
         }
-        (result as? RecordLoad.Loaded)?.value?.let { clips(it) }
+        value?.let {
+            if (expanded) {
+                RecordingTimelineCard(it.timeline)
+                HourlySnoringCard(it.statistics.snoringByHour)
+            }
+            clips(it)
+        }
     }
 }
 
@@ -74,8 +79,7 @@ private fun ResultHeader(value: SessionResult, historyDetail: Boolean) {
 }
 
 @Composable
-private fun HistoryResultSummary(value: SessionResult) {
-    var expanded by rememberSaveable(value.session.id) { mutableStateOf(false) }
+private fun ResultSummary(value: SessionResult, expanded: Boolean, onToggle: () -> Unit) {
     val stats = value.statistics
     val colors = MaterialTheme.colorScheme
     Text(stringResource(R.string.statistics_valid_label), style = MaterialTheme.typography.bodyMedium)
@@ -89,26 +93,21 @@ private fun HistoryResultSummary(value: SessionResult) {
         speech = { Text(speech, it, style = MaterialTheme.typography.titleMedium, color = colors.secondary) })
     DetectionNotices(value)
     MissedClipsNotice(value)
-    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+    TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(if (expanded) R.string.statistics_details_hide else R.string.statistics_details_show))
         Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = null,
             modifier = Modifier.rotate(if (expanded) -90f else 90f))
     }
-    if (expanded) {
-        HorizontalDivider(color = colors.outlineVariant)
-        DetailedStatistics(value, historyDetail = true)
-    }
 }
 
 @Composable
-private fun DetailedStatistics(value: SessionResult, historyDetail: Boolean = false) {
+private fun DetailedStatistics(value: SessionResult) {
     val stats = value.statistics
     val unavailable = stringResource(R.string.statistics_unavailable)
     Text(stringResource(R.string.statistics_elapsed, duration(value.session.elapsedMs)), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(stringResource(R.string.statistics_gaps, value.gapMs / 1000.0), color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    DetectionSummary(value, historyDetail)
-    if (!historyDetail) MissedClipsNotice(value)
+    DetectionSummary(value)
     Text(stringResource(R.string.statistics_unclassified, value.unclassifiedCount), color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(R.string.statistics_snoring_interval), style = MaterialTheme.typography.titleMedium)
@@ -120,18 +119,15 @@ private fun DetailedStatistics(value: SessionResult, historyDetail: Boolean = fa
 }
 
 @Composable
-private fun DetectionSummary(result: SessionResult, historyDetail: Boolean = false) {
+private fun DetectionSummary(result: SessionResult) {
     val stats = result.statistics
     val speech = stats.sleepTalking
     val snoring = EventStatistics(stats.snoringCount, stats.snoringMs, stats.hourlyCount)
-    val snoringTitle = if (historyDetail) stringResource(R.string.clip_type_snoring)
-        else stringResource(R.string.statistics_count, snoring.count)
+    val snoringTitle = stringResource(R.string.clip_type_snoring)
     if (speech == null) {
         DetectionMetrics(snoringTitle, snoring, MaterialTheme.colorScheme.tertiary)
-        if (!historyDetail) Text(stringResource(R.string.statistics_speech_missing), color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
-        val speechTitle = if (historyDetail) stringResource(R.string.clip_type_speech)
-            else stringResource(R.string.statistics_speech_count, speech.count)
+        val speechTitle = stringResource(R.string.clip_type_speech)
         DetectionPair(320.dp, 12.dp,
             snoring = { DetectionMetrics(snoringTitle, snoring, MaterialTheme.colorScheme.tertiary, it) },
             speech = { DetectionMetrics(speechTitle, speech, MaterialTheme.colorScheme.secondary, it) })
@@ -139,7 +135,6 @@ private fun DetectionSummary(result: SessionResult, historyDetail: Boolean = fal
     result.hourlyNotice?.let { reason ->
         Text(stringResource(R.string.statistics_hourly, stringResource(reason)))
     }
-    if (!historyDetail) DetectionNotices(result)
 }
 
 @Composable

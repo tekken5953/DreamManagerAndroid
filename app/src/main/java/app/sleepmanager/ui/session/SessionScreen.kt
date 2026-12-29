@@ -41,7 +41,7 @@ internal fun SessionScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        NightHeading(stringResource(R.string.session_ready))
+        NightHeading(stringResource(R.string.app_name))
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column {
                 Image(

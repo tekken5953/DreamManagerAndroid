@@ -20,6 +20,7 @@ import app.sleepmanager.R
 import app.sleepmanager.data.RecordingSession
 import app.sleepmanager.data.RecordingStatus
 import app.sleepmanager.ui.theme.NightPanel
+import app.sleepmanager.ui.theme.NightDialog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,19 +31,17 @@ private val historyClock = DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
 
 @Composable
 internal fun DeleteRecordDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.history_delete)) },
-        text = { Text(stringResource(R.string.history_delete_confirm)) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm() }) {
-                Text(stringResource(R.string.history_delete_action), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.history_cancel)) }
-        },
-    )
+    NightDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.history_delete),
+        icon = R.drawable.ic_trash,
+        confirmLabel = stringResource(R.string.history_delete_action),
+        onConfirm = onConfirm,
+        dismissLabel = stringResource(R.string.history_cancel),
+        destructive = true,
+    ) {
+        Text(stringResource(R.string.history_delete_confirm))
+    }
 }
 
 @Composable

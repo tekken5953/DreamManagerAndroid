@@ -1,8 +1,6 @@
 package app.sleepmanager.ui.session
 
 import android.text.format.Formatter
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,12 +19,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sleepmanager.R
 import app.sleepmanager.domain.detection.NoiseType
 import app.sleepmanager.ui.theme.NightPanel
+import app.sleepmanager.ui.theme.NightDialog
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
     val state by playback.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var filter by rememberSaveable(result.session.id) { mutableStateOf<NoiseType?>(null) }
+    val visible = result.clips.filtered(filter)
     var deleting by remember(result.session.id) { mutableStateOf<ClipItem?>(null) }
     DisposableEffect(result.session.id, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -42,24 +43,22 @@ internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
         if (state.name != null && result.clips.none { it.clip.fileName == state.name }) playback.stop()
     }
     deleting?.let { item ->
-        AlertDialog(
+        NightDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.clip_numbered_delete, clipTitle(item))) },
-            text = { Text(stringResource(R.string.clip_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { deleting = null; playback.delete(item) }) {
-                    Text(stringResource(R.string.history_delete_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.history_cancel)) }
-            },
-        )
+            title = stringResource(R.string.clip_numbered_delete, clipTitle(item)),
+            icon = R.drawable.ic_trash,
+            confirmLabel = stringResource(R.string.history_delete_action),
+            onConfirm = { deleting = null; playback.delete(item) },
+            dismissLabel = stringResource(R.string.history_cancel),
+            destructive = true,
+        ) {
+            Text(stringResource(R.string.clip_delete_confirm))
+        }
     }
     NightPanel {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top) {
-            Text(stringResource(R.string.clip_list_count, result.clips.size), modifier = Modifier.weight(1f),
+            Text(stringResource(R.string.clip_list_count, visible.size), modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.clip_total_size, Formatter.formatFileSize(LocalContext.current, result.totalClipBytes)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -68,14 +67,13 @@ internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
         if (result.clips.isEmpty()) {
             Text(stringResource(if (result.session.clipsEnabled) R.string.clip_list_empty else R.string.clip_list_disabled))
         } else {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val filters = listOf(null) + NoiseType.entries
                 for (type in filters) {
                     FilterChip(selected = filter == type, onClick = { playback.stop(); filter = type },
-                        label = { Text(stringResource(clipTypeLabel(type))) })
+                        label = { Text(stringResource(clipFilterLabel(type))) })
                 }
             }
-            val visible = result.clips.filtered(filter)
             if (visible.isEmpty()) Text(stringResource(R.string.clip_list_empty))
             Column {
                 for (item in visible) {
@@ -128,8 +126,14 @@ private fun ClipRow(
 private fun clipTitle(item: ClipItem) = stringResource(R.string.clip_numbered_title,
     stringResource(clipTypeLabel(item.type)), item.clip.number)
 
-private fun clipTypeLabel(type: NoiseType?) = when (type) {
+private fun clipFilterLabel(type: NoiseType?) = when (type) {
     null -> R.string.clip_filter_all
+    NoiseType.SUSPECTED_SNORING -> R.string.clip_filter_snoring
+    NoiseType.SUSPECTED_SLEEP_TALKING -> R.string.clip_filter_speech
+    NoiseType.UNCLASSIFIED -> R.string.clip_filter_unknown
+}
+
+private fun clipTypeLabel(type: NoiseType) = when (type) {
     NoiseType.SUSPECTED_SNORING -> R.string.clip_type_snoring
     NoiseType.SUSPECTED_SLEEP_TALKING -> R.string.clip_type_speech
     NoiseType.UNCLASSIFIED -> R.string.clip_type_unknown
