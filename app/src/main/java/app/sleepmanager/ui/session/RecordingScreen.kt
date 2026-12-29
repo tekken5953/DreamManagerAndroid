@@ -49,8 +49,7 @@ internal fun RecordingScreen(
         }, onBack = onClose.takeIf { state.canStart })
         when (state) {
             SessionState.Completed -> {
-                ResultContent(completedResult)
-                (completedResult as? RecordLoad.Loaded)?.value?.let { clips(it) }
+                ResultContent(completedResult, clips = clips)
             }
             SessionState.Error -> NightPanel { Text(stringResource(R.string.session_error_guidance), color = MaterialTheme.colorScheme.error) }
             else -> {

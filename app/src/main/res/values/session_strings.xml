@@ -19,6 +19,12 @@
     <string name="clip_delete_confirm">이 음성 클립을 삭제할까요? 감지 통계는 유지됩니다.</string>
     <string name="clip_action_failed">클립을 재생하거나 삭제할 수 없습니다. 다시 시도해 주세요.</string>
     <string name="history_title">녹음 기록</string>
+    <string name="history_day">%1$d월 %2$d일</string>
+    <string name="history_day_with_year">%1$d년 %2$d월 %3$d일</string>
+    <string name="history_start">%1$s 시작</string>
+    <string name="history_hours">%1$d시간 %2$d분</string>
+    <string name="history_minutes">%1$d분</string>
+    <string name="history_seconds">%1$d초</string>
     <string name="history_detail">기록 상세</string>
     <string name="history_back">뒤로</string>
     <string name="history_loading">기록 불러오는 중</string>

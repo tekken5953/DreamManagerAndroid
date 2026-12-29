@@ -52,10 +52,8 @@ internal fun RecordingHistoryScreen(
             if (selectedId != null) {
                 item(key = selectedId) {
                     ResultContent(if (result != null && selectedResult == null) RecordLoad.Loading else detail,
-                        historyDetail = true)
-                }
-                if (selectedResult != null && deleteStatus != DeleteStatus.Deleting) {
-                    item { clips(selectedResult) }
+                        historyDetail = true,
+                        clips = { if (deleteStatus != DeleteStatus.Deleting) clips(it) })
                 }
             } else {
                 item {

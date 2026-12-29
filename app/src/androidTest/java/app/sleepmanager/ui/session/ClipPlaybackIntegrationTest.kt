@@ -2,12 +2,8 @@ package app.sleepmanager.ui.session
 
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +17,8 @@ import app.sleepmanager.data.*
 import app.sleepmanager.domain.detection.ClassifiedNoise
 import app.sleepmanager.domain.detection.FrameSpan
 import app.sleepmanager.domain.session.PlaybackStatus
+import app.sleepmanager.domain.session.RecordingMonitor
+import app.sleepmanager.domain.session.SessionState
 import app.sleepmanager.service.ClipWriter
 import app.sleepmanager.ui.theme.SleepManagerTheme
 import java.io.File
@@ -80,9 +78,12 @@ class ClipPlaybackIntegrationTest {
             compose.setContent {
                 val result by results.collectAsState(initial)
                 SleepManagerTheme {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        ResultContent(RecordLoad.Loaded(result), historyDetail = historyDetail)
-                        ClipPanel(result, playback, historyDetail)
+                    if (historyDetail) {
+                        RecordingHistoryScreen(RecordLoad.Loaded(listOf(result.session)), result.session.id,
+                            RecordLoad.Loaded(result), {}, {}, clips = { ClipPanel(it, playback) })
+                    } else {
+                        RecordingScreen(SessionState.Completed, RecordingMonitor(), null, {}, {}, {},
+                            RecordLoad.Loaded(result), clips = { ClipPanel(it, playback) })
                     }
                 }
             }
@@ -93,8 +94,7 @@ class ClipPlaybackIntegrationTest {
             compose.onAllNodesWithText("잠꼬대 의심", substring = false)[0].performScrollTo().performClick()
             compose.onNodeWithText("잠꼬대 의심 #01").performScrollTo().assertExists()
             compose.onNodeWithText(totalSize).assertExists()
-            fun control(label: String) = if (historyDetail) compose.onNodeWithContentDescription(label)
-                else compose.onNodeWithText(label)
+            fun control(label: String) = compose.onNodeWithContentDescription(label)
             control("재생").performScrollTo().performClick()
             compose.waitUntil(5000) { playback.state.value.playing }
             control("일시정지").performScrollTo().performClick()
@@ -104,17 +104,15 @@ class ClipPlaybackIntegrationTest {
                 playback.seek(1000)
                 assertEquals(1000, playback.state.value.position)
             }
-            if (historyDetail) {
-                control("재생").performScrollTo().performClick()
-                compose.waitUntil(5000) { playback.state.value.playing }
-                control("일시정지").assertExists()
-                compose.waitUntil(10_000) { playback.state.value.name == null }
-                assertFalse(playback.state.value.failed)
-                control("재생").assertExists()
-                compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
-                compose.onNodeWithText("취소").performClick()
-                compose.onNodeWithText("잠꼬대 의심 #01").assertExists()
-            }
+            control("재생").performScrollTo().performClick()
+            compose.waitUntil(5000) { playback.state.value.playing }
+            control("일시정지").assertExists()
+            compose.waitUntil(10_000) { playback.state.value.name == null }
+            assertFalse(playback.state.value.failed)
+            control("재생").assertExists()
+            compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
+            compose.onNodeWithText("취소").performClick()
+            compose.onNodeWithText("잠꼬대 의심 #01").assertExists()
             compose.onNodeWithContentDescription("클립 삭제").performScrollTo().performClick()
             compose.onNodeWithText("삭제").performClick()
             compose.waitUntil(5000) {

@@ -530,3 +530,30 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 ### GIT-06 디자인 개선 develop 반영 · 2026-12-28
 
 - 15-09~15-16 디자인 개선 및 검증 결과를 develop에 반영한다. 사용자 요청에 따라 main 대상 PR 생성·CI 검증·병합은 사용자가 진행한다.
+
+### UI-01-01 녹음 종료 클립 목록 통합 · 2026-12-29
+
+- 기록 상세에서만 1열 목록을 선택하던 분기를 제거해 녹음 직후에도 원형 재생·일시정지 버튼, 발생 시각·클립 길이, 회색 삭제 아이콘 및 삭제 확인창을 동일하게 표시한다. 결과 통계는 기존 구성을 유지한다.
+- 기존 ClipPlaybackIntegrationTest의 결과 화면 경로를 RecordingScreen 완료 상태로 연결하고 양쪽의 아이콘 조작·재생 완료·삭제 취소 및 확인·통계 보존 검증을 통합했다.
+- 사용자 Gradle 캐시 잠금 파일 접근 거부는 도구 승인으로 해결했다. `.\gradlew.bat :app:assembleDebug :app:compileDebugAndroidTestKotlin --offline --no-daemon` 성공 및 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+
+### UI-01-02 결과 UI 공통 컴포넌트 재사용 · 2026-12-29
+
+- 두 화면이 공유하는 ResultContent에서 통계 카드와 ClipPanel을 연결하도록 통합했다. 날짜·상태 표시, 클립 누락 안내, 코골이·잠꼬대의 화면 너비별 배치도 공통 컴포넌트를 사용한다. 녹음 직후 상세 통계 표시, 기록 상세 통계 접힘 상태, 삭제 중 클립 숨김, 다른 세션 로딩 처리를 유지한다.
+- 기존 ClipPlaybackIntegrationTest가 두 실제 화면(RecordingScreen, RecordingHistoryScreen)을 사용하도록 변경했다. 앱·계측 테스트 Kotlin 컴파일 및 변경 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+- 재검증: `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon`.
+
+### UI-01-03 앱 내부 아이콘과 이미지 개선 · 2026-12-29
+
+- 내부 아이콘 14종과 홈 일러스트, 녹음 화면의 음파와 그래프를 점검했다. 클립·기록 삭제 공용 휴지통을 둥근 윤곽선으로 바꾸고 기록·설정·음파·화살표 등 아이콘 총 10종과 홈 일러스트를 수정했다.
+- 벡터 경로 미리보기와 사용 위치를 확인했다. `.\gradlew.bat :app:processDebugResources :app:compileDebugKotlin --offline --no-daemon` 및 리소스 공백 검사 통과. 기기 화면 확인과 main 대상 PR CI는 대기한다.
+
+### UI-01-04 앱 로고 교체 및 미사용 이미지 정리 · 2026-12-29
+
+- 네이비 배경에 초승달·별·음파를 배치했다. 일반·라운드·단색 아이콘이 전경 벡터를 공유한다. API 28 이상에서 anydpi XML이 우선하는 해상도별 PNG 10개와 미참조 시안 4개를 삭제했다. C 시안은 작업 전부터 삭제 상태였다.
+- 원형·둥근 사각형 및 48px 단색 미리보기 확인. `.\gradlew.bat :app:assembleDebug --offline --no-daemon` 성공. aapt2로 APK 매니페스트와 두 아이콘 XML의 리소스 ID 일치 확인. 기기 런처 확인과 main 대상 PR CI는 대기한다.
+
+### UI-01-05 홈·측정 아이콘과 녹음 기록 목록 개선 · 2026-12-29
+
+- 환경 설정에 슬라이더, 감지 소리 저장에 북마크, 입력 확인·측정 취소에 X를 적용했다. 녹음 기록은 현지 시작 날짜로 묶고 카드에 시작 시각과 유효 녹음 시간을 표시한다. 1분 미만은 초로 표시하고 중단·오류 상태도 안내한다.
+- RecordingHistoryScreenTest에 날짜 묶음·시작 시각·시간 표기 확인을 추가했다. `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 및 변경 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.

@@ -67,7 +67,7 @@ internal fun InputCheckContent(
         }
         when (reading) {
             is EnvironmentReading.Measuring -> NightOutlinedButton(stringResource(R.string.environment_record_cancel),
-                onCancelInputCheck, R.drawable.ic_stop, destructive = true)
+                onCancelInputCheck, R.drawable.ic_close, destructive = true)
             is EnvironmentReading.InputChecked -> {
                 NightOutlinedButton(stringResource(R.string.environment_retry_input_check), { onMeasure(true) }, R.drawable.ic_microphone)
                 Text(stringResource(R.string.environment_input_peak, reading.peakDbfs),
@@ -136,7 +136,7 @@ internal fun StageMeasurementContent(
         }
         when (reading) {
             is EnvironmentReading.Measuring -> NightOutlinedButton(stringResource(R.string.environment_cancel),
-                onCancelMeasurement, R.drawable.ic_stop, destructive = true)
+                onCancelMeasurement, R.drawable.ic_close, destructive = true)
             is EnvironmentReading.Measured -> NightOutlinedButton(stringResource(R.string.environment_retry),
                 { onMeasure(false) }, R.drawable.ic_wave)
             else -> {

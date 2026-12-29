@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import app.sleepmanager.data.RecordingSession
 import app.sleepmanager.domain.session.RecordingStatistics
 import app.sleepmanager.ui.theme.SleepManagerTheme
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -25,19 +27,26 @@ class RecordingHistoryScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun openZeroTimeDetailAndReturn() {
-        val session = RecordingSession("test", "process", 1000, p90Dbfs = -40.0,
+        val day = LocalDate.of(LocalDate.now().year, 12, 29)
+        val start = day.atTime(2, 21).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val session = RecordingSession("test", "process", start, p90Dbfs = -40.0,
             inputRoute = "mic", status = "COMPLETED")
+        val earlier = session.copy(id = "earlier", startedAtMs = start - 60_000, validMs = (7 * 60 + 52) * 60_000L)
         val result = SessionResult(session, RecordingStatistics.calculate(0, emptyList(), emptyList()))
         var selected by mutableStateOf<String?>(null)
         var deleted: String? = null
         compose.setContent {
             SleepManagerTheme {
-                RecordingHistoryScreen(RecordLoad.Loaded(listOf(session)), selected,
+                RecordingHistoryScreen(RecordLoad.Loaded(listOf(session, earlier)), selected,
                     RecordLoad.Loaded(result), { selected = it }, { selected = null },
                     onDelete = { deleted = it })
             }
         }
-        compose.onNodeWithText("녹음 완료").performClick()
+        compose.onNodeWithText("12월 29일").assertExists()
+        compose.onNodeWithText("7시간 52분").assertExists()
+        compose.onNodeWithText("0초").assertExists()
+        compose.onNodeWithText("오전 2:21 시작").performClick()
+        compose.onNodeWithText("녹음 완료").assertExists()
         compose.onNodeWithText("코골이 의심 횟수 0건").assertExists()
         compose.onNodeWithText("평균 발생 간격 계산 불가").assertDoesNotExist()
         compose.onNodeWithText("상세 통계 보기").performScrollTo().performClick()

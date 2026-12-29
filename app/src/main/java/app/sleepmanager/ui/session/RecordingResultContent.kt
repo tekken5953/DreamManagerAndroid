@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.sleepmanager.R
 import app.sleepmanager.data.RecordingStatus
@@ -29,29 +30,47 @@ import app.sleepmanager.ui.theme.NightLabel
 import app.sleepmanager.ui.theme.NightPanel
 
 @Composable
-internal fun ResultContent(result: RecordLoad<SessionResult?>, historyDetail: Boolean = false) {
-    NightPanel {
-        when (result) {
-            RecordLoad.Loading -> Text(stringResource(R.string.history_loading))
-            RecordLoad.Failed -> Text(stringResource(R.string.history_error), color = MaterialTheme.colorScheme.error)
-            is RecordLoad.Loaded -> {
-                val value = result.value
-                if (value == null) {
-                    Text(stringResource(R.string.history_empty))
-                } else if (historyDetail) {
-                    HistoryResultSummary(value)
-                } else {
-                    Text(recordingDate(value.session.startedAtMs), style = MaterialTheme.typography.titleMedium)
-                    NightLabel(recordingStatus(value.session.status),
-                        if (value.session.status == RecordingStatus.COMPLETED) R.drawable.ic_check else R.drawable.ic_wave, statusColor(value.session.status))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(stringResource(R.string.statistics_valid, duration(value.statistics.validMs)), style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary)
-                    DetailedStatistics(value)
+internal fun ResultContent(
+    result: RecordLoad<SessionResult?>,
+    historyDetail: Boolean = false,
+    clips: @Composable (SessionResult) -> Unit = {},
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (historyDetail) 12.dp else 16.dp)) {
+        NightPanel {
+            when (result) {
+                RecordLoad.Loading -> Text(stringResource(R.string.history_loading))
+                RecordLoad.Failed -> Text(stringResource(R.string.history_error), color = MaterialTheme.colorScheme.error)
+                is RecordLoad.Loaded -> {
+                    val value = result.value
+                    if (value == null) {
+                        Text(stringResource(R.string.history_empty))
+                    } else {
+                        ResultHeader(value, historyDetail)
+                        if (historyDetail) {
+                            HistoryResultSummary(value)
+                        } else {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(stringResource(R.string.statistics_valid, duration(value.statistics.validMs)), style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary)
+                            DetailedStatistics(value)
+                        }
+                    }
                 }
             }
         }
+        (result as? RecordLoad.Loaded)?.value?.let { clips(it) }
     }
+}
+
+@Composable
+private fun ResultHeader(value: SessionResult, historyDetail: Boolean) {
+    val typography = MaterialTheme.typography
+    Text(recordingDate(value.session.startedAtMs),
+        style = if (historyDetail) typography.bodyMedium else typography.titleMedium,
+        color = if (historyDetail) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+    NightLabel(recordingStatus(value.session.status),
+        if (value.session.status == RecordingStatus.COMPLETED) R.drawable.ic_check else R.drawable.ic_wave,
+        statusColor(value.session.status))
 }
 
 @Composable
@@ -59,34 +78,17 @@ private fun HistoryResultSummary(value: SessionResult) {
     var expanded by rememberSaveable(value.session.id) { mutableStateOf(false) }
     val stats = value.statistics
     val colors = MaterialTheme.colorScheme
-    Text(recordingDate(value.session.startedAtMs), style = MaterialTheme.typography.bodyMedium,
-        color = colors.onSurfaceVariant)
-    NightLabel(recordingStatus(value.session.status),
-        if (value.session.status == RecordingStatus.COMPLETED) R.drawable.ic_check else R.drawable.ic_wave,
-        statusColor(value.session.status))
     Text(stringResource(R.string.statistics_valid_label), style = MaterialTheme.typography.bodyMedium)
     Text(duration(stats.validMs), style = MaterialTheme.typography.headlineMedium, color = colors.primary)
     HorizontalDivider(color = colors.outlineVariant)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val snoring = stringResource(R.string.statistics_count, stats.snoringCount)
-        val speech = stats.sleepTalking?.let { stringResource(R.string.statistics_speech_count, it.count) }
-            ?: stringResource(R.string.statistics_speech_missing)
-        if (maxWidth >= 220.dp * LocalDensity.current.fontScale) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(snoring, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.tertiary)
-                Text(speech, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.secondary)
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(snoring, style = MaterialTheme.typography.titleMedium, color = colors.tertiary)
-                Text(speech, style = MaterialTheme.typography.titleMedium, color = colors.secondary)
-            }
-        }
-    }
+    val snoring = stringResource(R.string.statistics_count, stats.snoringCount)
+    val speech = stats.sleepTalking?.let { stringResource(R.string.statistics_speech_count, it.count) }
+        ?: stringResource(R.string.statistics_speech_missing)
+    DetectionPair(220.dp, 8.dp,
+        snoring = { Text(snoring, it, style = MaterialTheme.typography.titleMedium, color = colors.tertiary) },
+        speech = { Text(speech, it, style = MaterialTheme.typography.titleMedium, color = colors.secondary) })
     DetectionNotices(value)
-    if (value.session.missedClips > 0) {
-        Text(stringResource(R.string.clip_missed, value.session.missedClips), color = colors.error)
-    }
+    MissedClipsNotice(value)
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(if (expanded) R.string.statistics_details_hide else R.string.statistics_details_show))
         Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = null,
@@ -106,9 +108,7 @@ private fun DetailedStatistics(value: SessionResult, historyDetail: Boolean = fa
     Text(stringResource(R.string.statistics_gaps, value.gapMs / 1000.0), color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     DetectionSummary(value, historyDetail)
-    if (!historyDetail && value.session.missedClips > 0) {
-        Text(stringResource(R.string.clip_missed, value.session.missedClips), color = MaterialTheme.colorScheme.error)
-    }
+    if (!historyDetail) MissedClipsNotice(value)
     Text(stringResource(R.string.statistics_unclassified, value.unclassifiedCount), color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(R.string.statistics_snoring_interval), style = MaterialTheme.typography.titleMedium)
@@ -132,24 +132,43 @@ private fun DetectionSummary(result: SessionResult, historyDetail: Boolean = fal
     } else {
         val speechTitle = if (historyDetail) stringResource(R.string.clip_type_speech)
             else stringResource(R.string.statistics_speech_count, speech.count)
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 320.dp * LocalDensity.current.fontScale) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DetectionMetrics(snoringTitle, snoring, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                    DetectionMetrics(speechTitle, speech, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DetectionMetrics(snoringTitle, snoring, MaterialTheme.colorScheme.tertiary)
-                    DetectionMetrics(speechTitle, speech, MaterialTheme.colorScheme.secondary)
-                }
-            }
-        }
+        DetectionPair(320.dp, 12.dp,
+            snoring = { DetectionMetrics(snoringTitle, snoring, MaterialTheme.colorScheme.tertiary, it) },
+            speech = { DetectionMetrics(speechTitle, speech, MaterialTheme.colorScheme.secondary, it) })
     }
     result.hourlyNotice?.let { reason ->
         Text(stringResource(R.string.statistics_hourly, stringResource(reason)))
     }
     if (!historyDetail) DetectionNotices(result)
+}
+
+@Composable
+private fun DetectionPair(
+    minWidth: Dp,
+    verticalSpacing: Dp,
+    snoring: @Composable (Modifier) -> Unit,
+    speech: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= minWidth * LocalDensity.current.fontScale) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                snoring(Modifier.weight(1f))
+                speech(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
+                snoring(Modifier)
+                speech(Modifier)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissedClipsNotice(value: SessionResult) {
+    if (value.session.missedClips > 0) {
+        Text(stringResource(R.string.clip_missed, value.session.missedClips), color = MaterialTheme.colorScheme.error)
+    }
 }
 
 @Composable

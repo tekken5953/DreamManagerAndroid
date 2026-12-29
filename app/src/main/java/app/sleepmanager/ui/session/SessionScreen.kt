@@ -76,7 +76,7 @@ internal fun SessionScreen(
                 false -> R.string.clip_setting_off
                 null -> R.string.clip_setting
             }
-            NightOutlinedButton(stringResource(label), onClipSettings, R.drawable.ic_tune, enabled = !clipChoice.busy)
+            NightOutlinedButton(stringResource(label), onClipSettings, R.drawable.ic_bookmark, enabled = !clipChoice.busy)
         }
         if (onAppInfo != null) {
             TextButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth()) {
