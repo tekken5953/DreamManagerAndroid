@@ -557,3 +557,7 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 
 - 환경 설정에 슬라이더, 감지 소리 저장에 북마크, 입력 확인·측정 취소에 X를 적용했다. 녹음 기록은 현지 시작 날짜로 묶고 카드에 시작 시각과 유효 녹음 시간을 표시한다. 1분 미만은 초로 표시하고 중단·오류 상태도 안내한다.
 - RecordingHistoryScreenTest에 날짜 묶음·시작 시각·시간 표기 확인을 추가했다. `.\gradlew.bat :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 및 변경 코드 공백 검사 통과. 기기 실행과 main 대상 PR CI는 대기한다.
+
+### GIT-07 UI 개선 사항 develop 반영 · 2026-12-29
+
+- UI-01-01~05 변경 45개 파일을 커밋(3c3b979)하고 origin/develop에 푸시했다. git diff --cached --check 통과 및 git ls-remote로 원격 커밋 일치를 확인했다. GitHub의 저장소 이전 안내에 따라 실제 원격 저장소는 DreamManagerAndroid다. main 대상 PR CI와 기기 검증은 대기한다.
