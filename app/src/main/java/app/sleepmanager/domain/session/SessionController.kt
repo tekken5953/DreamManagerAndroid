@@ -22,6 +22,7 @@ class SessionController {
                 current == SessionState.Recording || current == SessionState.Paused
             }
             SessionEvent.Complete -> SessionState.Completed.takeIf { current == SessionState.Stopping }
+            SessionEvent.DismissResult -> SessionState.Ready.takeIf { current == SessionState.Completed }
             SessionEvent.Fail -> SessionState.Error.takeUnless { current.canStart }
         } ?: return false
 

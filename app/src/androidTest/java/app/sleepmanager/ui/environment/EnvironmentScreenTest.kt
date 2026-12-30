@@ -277,7 +277,7 @@ class EnvironmentScreenTest {
         assertEquals("test:1", runBlocking { store.saved.first() }?.inputRoute)
         click(R.string.environment_saved_go_home)
         compose.runOnIdle { assertEquals(1, closeCount) }
-        compose.onNodeWithContentDescription(string(R.string.history_back)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.history_back)).performClick()
         compose.runOnIdle { assertEquals(2, closeCount) }
     }
 

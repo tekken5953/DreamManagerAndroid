@@ -120,4 +120,24 @@ class RecordingStatisticsTest {
         assertEquals(0, stats.intervalCount)
         assertNull(stats.averageIntervalMs)
     }
+
+    @Test fun bothTypesCalculateDurationAndIntervalsFromValidEvents() {
+        val first = TimeSpan(0, 2000)
+        val events = listOf(first, first, TimeSpan(1000, 4000), TimeSpan(8000, 9000))
+        val stats = RecordingStatistics.calculate(10000, events, listOf(TimeSpan(5000, 6000)), events)
+        val expected = EventStatistics(3, 5000, null, 50.0, 2000.0, 3000, 1000.0, 1)
+        assertEquals(expected, stats.snoring)
+        assertEquals(expected, stats.sleepTalking)
+    }
+
+    @Test fun emptyDetectionAndUnavailableRecordingHaveDistinctRatios() {
+        val empty = RecordingStatistics.calculate(10000, emptyList(), emptyList(), emptyList())
+        assertEquals(0.0, empty.snoring.durationPercent!!, 0.001)
+        assertEquals(empty.snoring, empty.sleepTalking)
+        assertNull(empty.snoring.averageDurationMs)
+        assertNull(empty.snoring.longestDurationMs)
+        val unavailable = RecordingStatistics.calculate(0, emptyList(), emptyList())
+        assertNull(unavailable.snoring.durationPercent)
+        assertNull(unavailable.sleepTalking)
+    }
 }

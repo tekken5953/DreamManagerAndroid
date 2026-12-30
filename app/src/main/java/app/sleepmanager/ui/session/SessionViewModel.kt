@@ -1,6 +1,7 @@
 package app.sleepmanager.ui.session
 
 import android.app.Application
+import android.content.Intent
 import android.media.AudioManager
 import androidx.lifecycle.AndroidViewModel
 import app.sleepmanager.domain.calibration.Calibration
@@ -52,6 +53,16 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     internal val selectedResult = results(selectedId)
     private val mutableDeleteStatus = MutableStateFlow(DeleteStatus.Idle)
     internal val deleteStatus = mutableDeleteStatus.asStateFlow()
+    private val mutableCompletedDeleteStatus = MutableStateFlow(DeleteStatus.Idle)
+    internal val completedDeleteStatus = mutableCompletedDeleteStatus.asStateFlow()
+    private val mutableNotificationResult = MutableStateFlow(false)
+    internal val notificationResult = mutableNotificationResult.asStateFlow()
+
+    internal fun handleNotificationStop(intent: Intent) {
+        if (RecordingService.stopFromNotification(getApplication(), intent)) mutableNotificationResult.value = true
+    }
+
+    internal fun consumeNotificationResult() { mutableNotificationResult.value = false }
 
     internal fun selectRecord(id: String?) {
         if (selectedId.value == id) return
@@ -60,20 +71,33 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     }
 
     internal fun deleteRecord(id: String) {
-        if (selectedId.value != id || mutableDeleteStatus.value == DeleteStatus.Deleting) return
-        mutableDeleteStatus.value = DeleteStatus.Deleting
+        if (selectedId.value != id) return
+        delete(id, mutableDeleteStatus)
+    }
+
+    internal fun deleteCompletedRecord(id: String) {
+        if (RecordingService.completedSessionId.value != id) return
+        delete(id, mutableCompletedDeleteStatus)
+    }
+
+    private fun delete(id: String, status: MutableStateFlow<DeleteStatus>) {
+        if (mutableDeleteStatus.value == DeleteStatus.Deleting || mutableCompletedDeleteStatus.value == DeleteStatus.Deleting) return
+        status.value = DeleteStatus.Deleting
         clipPlayback.stop()
         viewModelScope.launch {
             try {
                 check(repository.delete(id) == 1)
-                mutableDeleteStatus.value = DeleteStatus.Deleted
+                RecordingService.dismissResult(id)
+                status.value = DeleteStatus.Deleted
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                mutableDeleteStatus.value = DeleteStatus.Failed
+                status.value = DeleteStatus.Failed
             }
         }
     }
+
+    internal fun consumeCompletedDeletion() { mutableCompletedDeleteStatus.value = DeleteStatus.Idle }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun results(ids: Flow<String?>) = ids.flatMapLatest { id ->
@@ -95,6 +119,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         canStart = { state.value.canStart },
         musicActive = { application.getSystemService(AudioManager::class.java)?.isMusicActive },
         start = { calibration, playback ->
+            mutableCompletedDeleteStatus.value = DeleteStatus.Idle
             clipPlayback.stop()
             RecordingService.start(application, calibration, playback, clipChoice.value.enabled == true)
         },

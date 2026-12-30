@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import app.sleepmanager.data.RecordingRepository
 import app.sleepmanager.data.RecordingSession
 import app.sleepmanager.data.RecordingEvent
@@ -243,7 +245,16 @@ internal class RecordingService : Service() {
         val immutable = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), immutable)
-        val stop = PendingIntent.getService(this, 2, Intent(this, RecordingService::class.java).setAction(STOP), immutable)
+        val stop = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java)
+            .setAction(NOTIFICATION_STOP).putExtra(STOP_TOKEN, stopToken)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT)
+        val collapsed = RemoteViews(packageName, R.layout.notification_recording).apply {
+            setOnClickPendingIntent(R.id.notification_stop, stop)
+        }
+        val expanded = RemoteViews(packageName, R.layout.notification_recording).apply {
+            setViewVisibility(R.id.notification_stop, View.GONE)
+        }
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_microphone)
             .setContentTitle(getString(R.string.session_recording))
@@ -251,6 +262,9 @@ internal class RecordingService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setStyle(Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(collapsed)
+            .setCustomBigContentView(expanded)
             .addAction(Notification.Action.Builder(null, getString(R.string.session_stop), stop).build())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -267,6 +281,9 @@ internal class RecordingService : Service() {
         private const val ID = 12
         private const val START = "app.sleepmanager.START"
         private const val STOP = "app.sleepmanager.STOP"
+        private const val NOTIFICATION_STOP = "app.sleepmanager.NOTIFICATION_STOP"
+        private const val STOP_TOKEN = "stop_token"
+        private var stopToken: String? = null
         private const val P90 = "p90"
         private const val ROUTE = "route"
         private const val PLAYBACK = "playback"
@@ -281,6 +298,7 @@ internal class RecordingService : Service() {
         fun start(context: Context, calibration: Calibration, playback: PlaybackStatus = PlaybackStatus.UNAVAILABLE,
             clipsEnabled: Boolean = false) {
             if (!controller.dispatch(SessionEvent.Start)) return
+            stopToken = UUID.randomUUID().toString()
             completedId.value = null
             mutableMonitor.value = RecordingMonitor()
             try {
@@ -289,6 +307,21 @@ internal class RecordingService : Service() {
                     .putExtra(PLAYBACK, playback.name).putExtra(CLIPS, clipsEnabled))
             } catch (_: RuntimeException) {
                 controller.dispatch(SessionEvent.Fail)
+            }
+        }
+
+        fun stopFromNotification(context: Context, intent: Intent): Boolean {
+            if (intent.action != NOTIFICATION_STOP || stopToken == null ||
+                intent.getStringExtra(STOP_TOKEN) != stopToken) return false
+            stopToken = null
+            stop(context)
+            return true
+        }
+
+        fun dismissResult(id: String) {
+            if (completedId.value == id && controller.dispatch(SessionEvent.DismissResult)) {
+                completedId.value = null
+                stopToken = null
             }
         }
 

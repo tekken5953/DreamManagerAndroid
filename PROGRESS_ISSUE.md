@@ -687,3 +687,53 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 ### UI-16-17 메인 화면 제목 변경 · 2026-12-29
 
 - 홈 화면 제목에 기존 `app_name` 리소스(수면 매니저)를 연결했다. 녹음 준비·진행 화면의 제목은 기존 `session_ready`를 사용한다. 관련 문자열과 호출 경로 확인 완료. 단순 문구 변경으로 빌드·테스트 실행 생략.
+
+### ANALYSIS-17-01 상세 분석 통계 개선 · 2026-12-30
+
+- 녹음 결과와 기록 상세 공통 화면에 코골이·잠꼬대의 유효 녹음 대비 시간 비율, 누적·평균·최장 지속 시간, 시간당 횟수, 평균 발생 간격을 표시한다. 누적 시간은 겹친 구간을 제외하고 평균 지속 시간은 개별 이벤트 길이의 평균을 사용한다. 기존 기록의 이벤트로 계산하며 분석 미실행과 미감지를 구분한다. 누락 시간은 발생 시 표시하고 간격 표본 개수는 숨긴다.
+- 기본 Gradle 실행은 캐시 잠금 경로 권한 오류로 중단됐다. 사용자 Gradle 캐시와 JDK 경로를 지정하여 `:app:testDebugUnitTest --tests 'app.sleepmanager.domain.session.RecordingStatisticsTest' --tests 'app.sleepmanager.ui.session.SessionResultTest' :app:compileDebugAndroidTestKotlin --offline --no-daemon` 재실행 결과 단위 테스트 20개와 앱·기기 테스트 Kotlin 컴파일 통과. 실제 화면 및 main 대상 PR 전체 CI 검증 대기.
+
+### UI-17-04 상세 분석 카드 디자인 적용 · 2026-12-30
+
+- 첨부된 HTML 두 개와 시안을 참고해 공통 결과·기록 상세 화면에 총 경과 시간 및 요약 타일, 코골이·잠꼬대 개별 펼치기 카드, 비율 막대, 2열 통계, 미분류 소음과 간격 안내 카드를 적용했다. 전체 상세 통계 버튼은 첫 감지 및 시간대별 그래프를 포함한 하위 통계를 제어하며 두 기존 카드에는 제목 아이콘만 추가했다. 유효 시간 차이와 미감지·분석 미실행, 기존 횟수 정보를 유지하고 큰 글씨에서 타일을 세로 배치한다.
+- 기존 화면 테스트의 접근성 조회와 개별 펼치기·접기 검증을 갱신했다. 사용자 Gradle 캐시/JDK 경로를 사용한 `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 최종 재실행 및 `git diff --check` 통과. 실제 화면과 기기 테스트 실행 및 main 대상 PR CI 확인 대기.
+
+### UI-17-05 상세 통계 조작 및 안내 개선 · 2026-12-30
+
+- 기존 셰브론 아이콘으로 전체·개별 상세 통계 버튼을 통일했다. 하단의 평균 발생 간격 안내 카드를 제거하고 개별 카드를 펼쳤을 때 16dp 정보 아이콘(48dp 터치 영역)과 공통 NightDialog로 설명을 제공한다. 화면 테스트에는 접힘 상태에서 버튼·설명이 숨겨지고 안내를 열고 닫는 동작을 확인하는 항목을 반영했다.
+- 사용자 Gradle 캐시/JDK 경로를 사용한 `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 및 `git diff --check` 통과. 실제 화면 및 기기 테스트 실행은 대기.
+
+### UI-17-06 다시 듣기 제목 아이콘 추가 · 2026-12-30
+
+- 공통 ClipPanel 제목 왼쪽에 기존 재생 아이콘(20dp, 민트 강조색)을 추가했다. `:app:compileDebugKotlin --offline --no-daemon` 통과. 실제 화면 확인 대기.
+
+### NOTI-01 접힌 녹음 알림 종료 버튼 · 2026-12-30
+
+- 접힌 알림의 48dp 커스텀 레이아웃에 녹음 상태와 종료 버튼을 표시하며 기존 중지 PendingIntent를 연결했다. 펼친 알림은 시스템 종료 액션을 사용한다. `:app:assembleDebug :app:compileDebugAndroidTestKotlin` 및 `:app:assembleDebugAndroidTest` 통과(사용자 Gradle 캐시·JDK 경로, `--offline --no-daemon`).
+- Galaxy S24(API 37)에 APK를 설치하고 `RecordingServiceTest#notificationStopAndDuplicateStop` 실행을 시도했다. 기기가 잠긴 상태여서 Compose 화면을 찾지 못하고 녹음 시작 전 실패했다. 사용자 요청으로 기기 재검증은 추후 진행하며 main 대상 PR CI도 대기 중이다.
+
+### NOTI-02 녹음 종료 아이콘 버튼 · 2026-12-30
+
+- 접힌 알림의 종료 텍스트 버튼을 연한 분홍색 원형 배경(40dp)과 기존 정지 아이콘(빨간색)으로 변경했다. 48dp 터치 영역, 녹음 종료 접근성 라벨 및 기존 PendingIntent를 유지하고 계측 테스트의 버튼 조회를 갱신했다. `:app:processDebugResources :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 실제 알림창 표시 확인 대기.
+
+### RESULT-01 녹음 결과 삭제 및 알림 종료 이동 · 2026-12-30
+
+- 결과 화면의 고정 제목 우측에 기록 삭제 버튼 및 확인창을 연결했다. 기존 저장소로 해당 세션과 연관 감지 정보 및 클립을 삭제하고 완료 상태를 초기화해 이전 화면으로 이동한다.
+- 접힌 알림과 펼친 알림의 종료 버튼을 MainActivity를 직접 여는 PendingIntent로 변경했다. 세션별 일회용 토큰을 확인한 후 기존 서비스 종료 명령을 전달하고 저장된 결과 화면을 표시한다. 중복 종료도 검증 대상에 포함했다.
+- `:app:testDebugUnitTest --tests app.sleepmanager.domain.session.SessionControllerTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과(단위 테스트 3개). `git diff --check` 통과. 기기 테스트에서 결과 세션 삭제·취소·DB 확인과 알림 종료 후 MainActivity 결과 화면 확인을 추가했다. 실제 기기 실행 및 main 대상 PR 전체 CI 대기.
+
+### UI-18-01 녹음 준비 화면 및 공통 타이틀 개선 · 2026-12-30
+
+- 첨부 HTML과 화면 시안을 기준으로 휴대폰 배치 안내, 녹음 시작 버튼, 감지 시작·종료 보정값 두 칸, 감지 소리 저장 상태 배지, 미디어 감지 안내 카드를 Compose로 구현했다. 실제 보정값과 저장 설정을 연결했다.
+- 공통 NightHeading을 20sp 제목, 원형 뒤로가기 버튼(40dp 표시·48dp 터치 영역), 상단 인디고 배경과 하단 구분선으로 변경했다. 홈·권한·환경 설정·녹음·결과·기록 목록 및 상세·앱 정보에서 스크롤 영역 위에 고정했다.
+- `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 녹음 시작 통합 테스트의 보정값·저장 상태 확인 항목을 갱신했다. 실제 기기 화면 확인 대기.
+
+### CI-FIX Android CI 실패 수정 · 2026-12-30
+
+- `EnvironmentScreenTest#recoversFromInputErrorsAndCompletesWithOptionalStageSkipped`에서 고정 제목 뒤로가기 버튼의 스크롤 부모가 없어 실패했다. 스크롤 호출을 제거하고 버튼 클릭 및 닫기 횟수 검증을 유지했다.
+- `RecordingServiceTest#notificationStopAndDuplicateStop`은 서비스 종료 확인 후 결과 화면 조회에서 10초 타임아웃이 발생했다. MainActivity 복귀와 Compose 결과 제목 표시를 개별 검증하도록 수정했다. 종료·저장·중복 종료 검증을 유지했다. 실제 타임아웃 원인 및 해결 여부는 기기 실행에서 확인해야 한다.
+- 사용자 Gradle 캐시 잠금 파일 접근 오류는 정식 도구 승인으로 해결했다. `:app:testDebugUnitTest --tests app.sleepmanager.domain.session.SessionControllerTest :app:assembleDebug :app:assembleDebugAndroidTest --offline --no-daemon` 통과(단위 테스트 3개). 사용자 요청에 따라 로컬 기기 실행은 생략했으며 main 대상 PR CI에서 두 테스트의 통과 여부를 확인한다.
+
+### GIT-08 CI 실패 수정 develop 반영 · 2026-12-30
+
+- CI-FIX 계측 테스트 2개 및 진행 기록을 develop에 반영한다. 기존 로컬 IDE 설정은 커밋 대상에서 제외한다. main 대상 PR CI에서 기기 테스트를 재검증한다.

@@ -2,6 +2,7 @@ package app.sleepmanager.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,7 +38,7 @@ internal fun RecordingHistoryScreen(
     }
     val result = (detail as? RecordLoad.Loaded)?.value
     val selectedResult = result?.takeIf { it.session.id == selectedId }
-    Column(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize()) {
         if (selectedId != null) {
             NightHeading(stringResource(R.string.history_detail), R.drawable.ic_history,
                 onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting,
@@ -45,10 +46,15 @@ internal fun RecordingHistoryScreen(
                     HistoryDeleteButton(selectedResult != null && deleteStatus != DeleteStatus.Deleting) { confirmDelete = true }
                 })
             if (selectedResult != null && deleteStatus == DeleteStatus.Failed) {
-                Text(stringResource(R.string.history_delete_error), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.history_delete_error), color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
             }
+        } else {
+            NightHeading(stringResource(R.string.history_title), R.drawable.ic_history,
+                onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting)
         }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (selectedId != null) {
                 item(key = selectedId) {
                     ResultContent(if (result != null && selectedResult == null) RecordLoad.Loading else detail,
@@ -56,10 +62,6 @@ internal fun RecordingHistoryScreen(
                         clips = { if (deleteStatus != DeleteStatus.Deleting) clips(it) })
                 }
             } else {
-                item {
-                    NightHeading(stringResource(R.string.history_title), R.drawable.ic_history,
-                        onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting)
-                }
                 historyItems(history, onSelect)
             }
         }

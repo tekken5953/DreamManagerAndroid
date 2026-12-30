@@ -27,6 +27,17 @@ class SessionControllerTest {
     }
 
     @Test
+    fun completedResultCanBeDismissed() {
+        assertFalse(controller.dispatch(SessionEvent.DismissResult))
+        assertTrue(controller.dispatch(SessionEvent.Start))
+        assertFalse(controller.dispatch(SessionEvent.DismissResult))
+        assertTrue(controller.dispatch(SessionEvent.Stop))
+        assertTrue(controller.dispatch(SessionEvent.Complete))
+        assertTrue(controller.dispatch(SessionEvent.DismissResult))
+        assertEquals(SessionState.Ready, controller.state.value)
+    }
+
+    @Test
     fun pausedSessionCanStopAndAnActiveFailureAllowsRetry() {
         assertFalse(controller.dispatch(SessionEvent.Fail))
         assertFalse(controller.dispatch(SessionEvent.Complete))

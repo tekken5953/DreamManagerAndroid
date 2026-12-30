@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -62,7 +65,7 @@ private fun HourlySnoringHeader(hours: List<SnoringHour>) {
     val title = stringResource(R.string.hourly_snoring_title)
     val titleStyle = MaterialTheme.typography.titleMedium
     if (hours.isEmpty()) {
-        Text(title, style = titleStyle)
+        HourlyTitle(title)
         return
     }
     val start = hours.first().start
@@ -76,18 +79,26 @@ private fun HourlySnoringHeader(hours: List<SnoringHour>) {
         (measurer.measure(title, titleStyle).size.width + measurer.measure(range, rangeStyle).size.width).toDp()
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= textWidth + 8.dp) {
+        if (maxWidth >= textWidth + 36.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = titleStyle)
+                HourlyTitle(title, Modifier.weight(1f))
                 HourlyNote(range)
             }
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = titleStyle)
+                HourlyTitle(title)
                 HourlyNote(range, Modifier.align(Alignment.End))
             }
         }
+    }
+}
+
+@Composable
+private fun HourlyTitle(title: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(R.drawable.ic_chart), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.tertiary)
+        Text(title, style = MaterialTheme.typography.titleMedium)
     }
 }
 

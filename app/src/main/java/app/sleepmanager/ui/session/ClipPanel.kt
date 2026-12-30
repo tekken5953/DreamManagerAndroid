@@ -58,8 +58,13 @@ internal fun ClipPanel(result: SessionResult, playback: ClipPlayback) {
     NightPanel {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top) {
-            Text(stringResource(R.string.clip_list_count, visible.size), modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(R.string.clip_list_count, visible.size),
+                    style = MaterialTheme.typography.titleLarge)
+            }
             Text(stringResource(R.string.clip_total_size, Formatter.formatFileSize(LocalContext.current, result.totalClipBytes)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End)

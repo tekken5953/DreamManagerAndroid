@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -47,13 +48,24 @@ class RecordingHistoryScreenTest {
         compose.onNodeWithText("0초").assertExists()
         compose.onNodeWithText("오전 2:21 시작").performClick()
         compose.onNodeWithText("녹음 완료").assertExists()
-        compose.onNodeWithText("코골이 의심 횟수 0건").assertExists()
-        compose.onNodeWithText("평균 발생 간격 계산 불가").assertDoesNotExist()
+        compose.onNodeWithContentDescription("코골이 의심 횟수 0건").assertExists()
+        compose.onNodeWithText("평균 발생 간격").assertDoesNotExist()
         compose.onNodeWithText("상세 통계 보기").performScrollTo().performClick()
-        compose.onNodeWithText("시간당 횟수 데이터 부족 (최소 1시간 필요)").assertExists()
-        compose.onNodeWithText("평균 발생 간격 계산 불가").performScrollTo().assertExists()
+        compose.onNodeWithText("평균 발생 간격").assertDoesNotExist()
+        compose.onNodeWithContentDescription("평균 발생 간격 설명").assertDoesNotExist()
+        compose.onNodeWithText("평균 발생 간격은", substring = true).assertDoesNotExist()
+        compose.onNode(hasText("코골이 의심") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("데이터 부족 (최소 1시간 필요)").assertExists()
+        compose.onNodeWithText("평균 발생 간격").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("평균 발생 간격 설명").performScrollTo().performClick()
+        compose.onNodeWithText("평균 발생 간격은", substring = true).assertExists()
+        compose.onNode(hasText("확인") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("평균 발생 간격은", substring = true).assertDoesNotExist()
+        compose.onNode(hasText("코골이 의심") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("평균 발생 간격").assertDoesNotExist()
+        compose.onNodeWithContentDescription("평균 발생 간격 설명").assertDoesNotExist()
         compose.onNodeWithText("상세 통계 접기").performScrollTo().performClick()
-        compose.onNodeWithText("평균 발생 간격 계산 불가").assertDoesNotExist()
+        compose.onNodeWithText("평균 발생 간격").assertDoesNotExist()
         compose.onNodeWithContentDescription("기록 삭제").assertIsDisplayed().performClick()
         compose.onNodeWithText("취소").performClick()
         assertEquals(null, deleted)

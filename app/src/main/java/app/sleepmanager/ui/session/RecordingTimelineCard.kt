@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,7 +41,10 @@ private enum class TimelineKind(@get:StringRes val label: Int) {
 @Composable
 internal fun RecordingTimelineCard(timeline: RecordingTimeline) {
     NightPanel {
-        Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(R.drawable.ic_clock), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.tertiary)
+            Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleMedium)
+        }
         val rows = listOf(
             TimelineKind.SNORING to timeline.firstSnoring,
             TimelineKind.SPEECH to timeline.firstSpeech,
