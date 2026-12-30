@@ -17,9 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -210,9 +212,13 @@ class RecordingServiceTest {
                 appResumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
                     .any { it is MainActivity }
             }
-            appResumed && instrumentation.uiAutomation.rootInActiveWindow
-                ?.findAccessibilityNodeInfosByText(context.getString(R.string.session_result))?.isNotEmpty() == true
+            appResumed
         }
+        val resultTitle = context.getString(R.string.session_result)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(resultTitle).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        compose.onNodeWithText(resultTitle).assertIsDisplayed()
         runBlocking {
             val saved = repository.sessions().first().single { it.id !in existing }
             assertEquals("COMPLETED", saved.status)

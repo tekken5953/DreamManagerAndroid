@@ -727,3 +727,13 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 - 첨부 HTML과 화면 시안을 기준으로 휴대폰 배치 안내, 녹음 시작 버튼, 감지 시작·종료 보정값 두 칸, 감지 소리 저장 상태 배지, 미디어 감지 안내 카드를 Compose로 구현했다. 실제 보정값과 저장 설정을 연결했다.
 - 공통 NightHeading을 20sp 제목, 원형 뒤로가기 버튼(40dp 표시·48dp 터치 영역), 상단 인디고 배경과 하단 구분선으로 변경했다. 홈·권한·환경 설정·녹음·결과·기록 목록 및 상세·앱 정보에서 스크롤 영역 위에 고정했다.
 - `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --offline --no-daemon` 통과. 녹음 시작 통합 테스트의 보정값·저장 상태 확인 항목을 갱신했다. 실제 기기 화면 확인 대기.
+
+### CI-FIX Android CI 실패 수정 · 2026-12-30
+
+- `EnvironmentScreenTest#recoversFromInputErrorsAndCompletesWithOptionalStageSkipped`에서 고정 제목 뒤로가기 버튼의 스크롤 부모가 없어 실패했다. 스크롤 호출을 제거하고 버튼 클릭 및 닫기 횟수 검증을 유지했다.
+- `RecordingServiceTest#notificationStopAndDuplicateStop`은 서비스 종료 확인 후 결과 화면 조회에서 10초 타임아웃이 발생했다. MainActivity 복귀와 Compose 결과 제목 표시를 개별 검증하도록 수정했다. 종료·저장·중복 종료 검증을 유지했다. 실제 타임아웃 원인 및 해결 여부는 기기 실행에서 확인해야 한다.
+- 사용자 Gradle 캐시 잠금 파일 접근 오류는 정식 도구 승인으로 해결했다. `:app:testDebugUnitTest --tests app.sleepmanager.domain.session.SessionControllerTest :app:assembleDebug :app:assembleDebugAndroidTest --offline --no-daemon` 통과(단위 테스트 3개). 사용자 요청에 따라 로컬 기기 실행은 생략했으며 main 대상 PR CI에서 두 테스트의 통과 여부를 확인한다.
+
+### GIT-08 CI 실패 수정 develop 반영 · 2026-12-30
+
+- CI-FIX 계측 테스트 2개 및 진행 기록을 develop에 반영한다. 기존 로컬 IDE 설정은 커밋 대상에서 제외한다. main 대상 PR CI에서 기기 테스트를 재검증한다.
