@@ -4,6 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -73,6 +75,13 @@ class RecordingResultCardsTest {
             }
         }
         expandDetails()
+        compose.onNodeWithText("누적 지속 시간").assertDoesNotExist()
+        compose.onNode(hasText("코골이 의심") and hasClickAction()).performScrollTo().performClick()
+        compose.onAllNodesWithText("누적 지속 시간").assertCountEquals(1)
+        compose.onNode(hasText("잠꼬대 의심") and hasClickAction()).performScrollTo().performClick()
+        compose.onAllNodesWithText("누적 지속 시간").assertCountEquals(2)
+        compose.onNode(hasText("코골이 의심") and hasClickAction()).performScrollTo().performClick()
+        compose.onAllNodesWithText("누적 지속 시간").assertCountEquals(1)
         visible("첫 감지")
         visible("42초 후")
         visible("1시간 15분 후")

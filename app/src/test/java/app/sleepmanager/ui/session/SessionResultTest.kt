@@ -66,9 +66,11 @@ class SessionResultTest {
         val old = RecordingDetail(legacy, emptyList(), emptyList())
         assertNull(old.result().statistics.sleepTalking)
         val enabled = legacy.copy(speechAnalysisEnabled = true)
-        assertEquals(EventStatistics(0, 0, 0.0), old.copy(session = enabled).result().statistics.sleepTalking)
+        assertEquals(EventStatistics(0, 0, 0.0, 0.0, null, null, null, 0),
+            old.copy(session = enabled).result().statistics.sleepTalking)
         val speech = event(100, 700, NoiseType.SUSPECTED_SLEEP_TALKING)
-        assertEquals(EventStatistics(1, 600, 0.5), old.copy(events = listOf(speech)).result().statistics.sleepTalking)
+        assertEquals(EventStatistics(1, 600, 0.5, 600 * 100.0 / legacy.validMs, 600.0, 600, null, 0),
+            old.copy(events = listOf(speech)).result().statistics.sleepTalking)
     }
 
     @Test fun timelineUsesEarliestValidEventOfEachTypeAcrossMidnight() {
@@ -128,7 +130,8 @@ class SessionResultTest {
         ), emptyList())
         val result = detail.result()
         assertEquals(PlaybackStatus.ACTIVE, result.session.playbackAtStart)
-        assertEquals(EventStatistics(2, 2000, 1.0), result.statistics.sleepTalking)
+        assertEquals(EventStatistics(2, 2000, 1.0, 2000 * 100.0 / legacy.validMs, 1500.0, 1500, 500.0, 1),
+            result.statistics.sleepTalking)
         assertEquals(1, result.statistics.snoringCount)
         assertEquals(400L, result.statistics.snoringMs)
         assertEquals(1, result.unclassifiedCount)

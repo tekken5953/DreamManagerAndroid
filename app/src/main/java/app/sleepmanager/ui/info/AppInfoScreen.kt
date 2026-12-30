@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +29,7 @@ import app.sleepmanager.R
 import app.sleepmanager.ui.theme.NightHeading
 import app.sleepmanager.ui.theme.NightOutlinedButton
 import app.sleepmanager.ui.theme.NightPanel
+import app.sleepmanager.ui.theme.NightScrollContent
 
 private enum class InfoPage { Overview, Sources, Licenses }
 
@@ -67,7 +66,7 @@ internal fun AppInfoScreen(
     BackHandler(onBack = back)
     DisposableEffect(viewModel) { onDispose { viewModel.clearDocument() } }
     val document = selected
-    Column(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize()) {
         val title = document?.title ?: when (page) {
             InfoPage.Overview -> R.string.app_info_title
             InfoPage.Sources -> R.string.app_info_sources
@@ -75,9 +74,11 @@ internal fun AppInfoScreen(
         }
         NightHeading(stringResource(title), onBack = back)
         if (document != null) {
-            LicenseDocumentContent(viewModel, document)
+            Column(Modifier.weight(1f).padding(horizontal = 20.dp, vertical = 16.dp)) {
+                LicenseDocumentContent(viewModel, document)
+            }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NightScrollContent {
                 when (page) {
                     InfoPage.Overview -> {
                         NightPanel {

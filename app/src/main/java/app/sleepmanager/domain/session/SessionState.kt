@@ -20,5 +20,6 @@ enum class SessionEvent {
     Resume,
     Stop,
     Complete,
+    DismissResult,
     Fail,
 }

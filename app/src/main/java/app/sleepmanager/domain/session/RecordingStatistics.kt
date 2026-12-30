@@ -24,21 +24,32 @@ internal data class SnoringHour(
         get() = missingMs == ChronoUnit.MILLIS.between(start, endExclusive)
 }
 
-internal data class EventStatistics(val count: Int, val durationMs: Long, val hourlyCount: Double?)
+internal data class EventStatistics(
+    val count: Int,
+    val durationMs: Long,
+    val hourlyCount: Double?,
+    val durationPercent: Double?,
+    val averageDurationMs: Double?,
+    val longestDurationMs: Long?,
+    val averageIntervalMs: Double?,
+    val intervalCount: Int,
+)
 
 internal data class RecordingStatistics(
     val validMs: Long,
-    val snoringCount: Int,
-    val snoringMs: Long,
-    val hourlyCount: Double?,
-    val averageIntervalMs: Double?,
-    val intervalCount: Int,
+    val snoring: EventStatistics,
     val sleepTalking: EventStatistics? = null,
     val firstSnoringOffsetMs: Long? = null,
     val firstSpeechOffsetMs: Long? = null,
     val snoringByHour: List<SnoringHour> = emptyList(),
     val gapMs: Long = 0,
 ) {
+    val snoringCount: Int get() = snoring.count
+    val snoringMs: Long get() = snoring.durationMs
+    val hourlyCount: Double? get() = snoring.hourlyCount
+    val averageIntervalMs: Double? get() = snoring.averageIntervalMs
+    val intervalCount: Int get() = snoring.intervalCount
+
     companion object {
         fun calculate(
             validMs: Long,
@@ -53,17 +64,11 @@ internal data class RecordingStatistics(
             fun eventsInSession(events: List<TimeSpan>) =
                 validSpans(events.filter { it.startMs in 0 until limit })
             val spans = eventsInSession(snoring)
-            val summary = summarize(validMs, spans)
-            val intervals = validIntervals(spans, sortedGaps)
             val speechSpans = sleepTalking?.let(::eventsInSession)
             return RecordingStatistics(
                 validMs = validMs,
-                snoringCount = summary.count,
-                snoringMs = summary.durationMs,
-                hourlyCount = summary.hourlyCount,
-                averageIntervalMs = if (validMs > 0 && intervals.isNotEmpty()) intervals.average() else null,
-                intervalCount = if (validMs > 0) intervals.size else 0,
-                sleepTalking = speechSpans?.let { summarize(validMs, it) },
+                snoring = summarize(validMs, spans, sortedGaps),
+                sleepTalking = speechSpans?.let { summarize(validMs, it, sortedGaps) },
                 firstSnoringOffsetMs = spans.firstOrNull()?.startMs,
                 firstSpeechOffsetMs = speechSpans?.firstOrNull()?.startMs,
                 gapMs = unionDuration(sortedGaps, untilMs = limit),
@@ -104,10 +109,22 @@ internal data class RecordingStatistics(
         private fun validSpans(events: List<TimeSpan>) =
             events.filter { it.endMs > it.startMs }.distinct().sortedBy { it.startMs }
 
-        private fun summarize(validMs: Long, spans: List<TimeSpan>): EventStatistics {
+        private fun summarize(validMs: Long, spans: List<TimeSpan>, gaps: List<TimeSpan>): EventStatistics {
             val hourMs = TimeUnit.HOURS.toMillis(1)
             val hourly = if (validMs >= hourMs) spans.size * hourMs.toDouble() / validMs else null
-            return EventStatistics(spans.size, unionDuration(spans), hourly)
+            val duration = unionDuration(spans)
+            val durations = spans.map { it.endMs - it.startMs }
+            val intervals = if (validMs > 0) validIntervals(spans, gaps) else emptyList()
+            return EventStatistics(
+                count = spans.size,
+                durationMs = duration,
+                hourlyCount = hourly,
+                durationPercent = if (validMs > 0) duration * 100.0 / validMs else null,
+                averageDurationMs = durations.takeIf { it.isNotEmpty() }?.average(),
+                longestDurationMs = durations.maxOrNull(),
+                averageIntervalMs = intervals.takeIf { it.isNotEmpty() }?.average(),
+                intervalCount = intervals.size,
+            )
         }
 
         private fun unionDuration(spans: List<TimeSpan>, fromMs: Long = 0, untilMs: Long = Long.MAX_VALUE): Long {

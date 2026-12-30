@@ -60,6 +60,8 @@ internal fun SleepManagerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingStart by viewModel.startWarning.collectAsStateWithLifecycle()
     val choice by viewModel.clipChoice.collectAsStateWithLifecycle()
+    val notificationResult by viewModel.notificationResult.collectAsStateWithLifecycle()
+    val completedDeleteStatus by viewModel.completedDeleteStatus.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val permissionState by permissions.state.collectAsStateWithLifecycle()
     val microphoneAccess = permissionState.microphone
@@ -74,6 +76,19 @@ internal fun SleepManagerScreen(
     val recordingVisible = showRecording || !state.canStart
     LaunchedEffect(state) {
         if (!state.canStart) showRecording = true
+    }
+    LaunchedEffect(notificationResult) {
+        if (notificationResult) {
+            showRecording = true
+            preparingRecording = false
+            viewModel.consumeNotificationResult()
+        }
+    }
+    LaunchedEffect(completedDeleteStatus) {
+        if (completedDeleteStatus == DeleteStatus.Deleted) {
+            showRecording = false
+            viewModel.consumeCompletedDeletion()
+        }
     }
     var selectedRecord by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(selectedRecord) { viewModel.selectRecord(selectedRecord) }
@@ -118,7 +133,9 @@ internal fun SleepManagerScreen(
     BackHandler(enabled = showEnvironment && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeEnvironment)
     BackHandler(enabled = showHistory && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeHistory)
     BackHandler(enabled = recordingVisible && (microphoneAccess == PermissionAccess.Granted || !state.canStart)) {
-        if (state.canStart) showRecording = false else onMoveToBackground()
+        if (state.canStart) {
+            if (completedDeleteStatus != DeleteStatus.Deleting) showRecording = false
+        } else onMoveToBackground()
     }
     SleepManagerTheme {
         if (choice.dialog == ClipDialog.FIRST_START || choice.dialog == ClipDialog.SETTINGS) {
@@ -198,6 +215,8 @@ internal fun SleepManagerScreen(
                         completedResult = result,
                         savedCalibration = savedCalibration,
                         clipChoice = choice,
+                        deleteStatus = completedDeleteStatus,
+                        onDelete = viewModel::deleteCompletedRecord,
                         clips = { ClipPanel(it, viewModel.clipPlayback) },
                         modifier = pageModifier,
                         onStart = savedCalibration?.takeUnless { choice.busy }?.let { calibration ->
