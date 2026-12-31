@@ -63,6 +63,16 @@ internal interface RecordingDao {
     @Query("SELECT * FROM sessions ORDER BY startedAtMs DESC")
     fun sessions(): Flow<List<RecordingSession>>
     @Transaction
+    @Query("""
+        SELECT * FROM sessions
+        WHERE (startedAtMs >= :currentStart AND startedAtMs < :currentEnd)
+           OR (startedAtMs >= :previousStart AND startedAtMs < :previousEnd)
+        ORDER BY startedAtMs DESC, id
+    """)
+    fun statisticsRecords(
+        currentStart: Long, currentEnd: Long, previousStart: Long, previousEnd: Long,
+    ): Flow<List<StatisticsRecord>>
+    @Transaction
     @Query("SELECT * FROM sessions WHERE id = :id AND status != '${RecordingStatus.RECORDING}'")
     fun detail(id: String): Flow<RecordingDetail?>
     @Query("SELECT * FROM events WHERE sessionId = :id ORDER BY startMs")

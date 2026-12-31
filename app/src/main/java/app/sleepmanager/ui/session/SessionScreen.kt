@@ -35,6 +35,7 @@ internal fun SessionScreen(
     onAppInfo: (() -> Unit)? = null,
     clipChoice: ClipChoice = ClipChoice(),
     onClipSettings: (() -> Unit)? = null,
+    onStatistics: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize()) {
         NightHeading(stringResource(R.string.app_name))
@@ -67,6 +68,9 @@ internal fun SessionScreen(
                 NightOutlinedButton(stringResource(R.string.environment_title), onEnvironment, R.drawable.ic_tune)
             }
             NightOutlinedButton(stringResource(R.string.history_title), onHistory, R.drawable.ic_history)
+            if (onStatistics != null) {
+                NightOutlinedButton(stringResource(R.string.period_statistics_title), onStatistics, R.drawable.ic_chart)
+            }
             if (onClipSettings != null) {
                 val label = when (clipChoice.enabled) {
                     true -> R.string.clip_setting_on

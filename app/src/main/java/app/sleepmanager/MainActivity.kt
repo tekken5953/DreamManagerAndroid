@@ -15,6 +15,7 @@ import app.sleepmanager.ui.info.AppInfoViewModel
 import app.sleepmanager.ui.environment.EnvironmentViewModel
 import app.sleepmanager.ui.session.ActivityPermissionController
 import app.sleepmanager.ui.session.SessionViewModel
+import app.sleepmanager.ui.statistics.StatisticsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -23,6 +24,9 @@ class MainActivity : ComponentActivity() {
     private val calibrationStore by lazy { CalibrationStore(applicationContext) }
     private val permissions = ActivityPermissionController(this)
     private val viewModel by lazy { ViewModelProvider(this)[SessionViewModel::class.java] }
+    private val statistics by lazy {
+        ViewModelProvider(this, StatisticsViewModel.factory(RecordingRepository.get(applicationContext)))[StatisticsViewModel::class.java]
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,7 +43,7 @@ class MainActivity : ComponentActivity() {
         permissions.refresh()
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
         setContent {
-            SleepManagerScreen(viewModel, environment, calibrationStore, permissions, appInfo) { moveTaskToBack(true) }
+            SleepManagerScreen(viewModel, environment, calibrationStore, permissions, appInfo, statistics) { moveTaskToBack(true) }
         }
     }
 
