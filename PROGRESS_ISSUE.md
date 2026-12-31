@@ -782,3 +782,4 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 
 - 제공된 v2.html 및 stitch_ui_2.zip 화면 4종과 API 34의 주간·월간·선택·빈 화면·짧은 기록·320dp/글꼴 1.8배 렌더링을 대조했다. 좁은 화면의 기간 탐색 줄바꿈, 요약 및 누적 시간 문구, 그래프 안내 공간과 범례를 수정했다. 최종 캡처 12개는 빌드 폴더에 보관했다.
 - 로컬 `:app:assembleDebug :app:assembleDebugAndroidTest` 통과. StatisticsReviewTest 4건, StatisticsNavigationTest 2건, StatisticsGraphInteractionTest 3건 모두 통과. 실제 가로·세로 회전 후 선택일과 기록 이동 복원도 재검증 통과. 테스트의 Offset import 누락은 추가 후 해결했다. 에뮬레이터 종료. main 대상 PR Android CI 검증 대기.
+- PR #5 Android CI [첫 실행 52959738522](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52959738522)는 전체 단위 테스트·APK 빌드 통과 후 기존 PcmCaptureTest에서 OS의 마이크 입력 차단 오류로 실패했다. 테스트가 전경 Activity 없이 마이크를 열던 조건을 MainActivity 전경 상태로 수정했다. 프레임 크기·dBFS·동일 객체 재수집 검증과 제품 코드의 입력 차단 검사는 유지했다. `:app:compileDebugAndroidTestKotlin` 통과, PR CI 재검증 예정.
