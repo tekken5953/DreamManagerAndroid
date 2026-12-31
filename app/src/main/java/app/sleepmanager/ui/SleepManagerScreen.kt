@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +41,7 @@ import app.sleepmanager.ui.session.DeleteStatus
 import app.sleepmanager.ui.session.StartupPermissionScreen
 import app.sleepmanager.ui.session.PermissionAccess
 import app.sleepmanager.ui.session.RecordingHistoryScreen
+import app.sleepmanager.ui.session.RecordLoad
 import app.sleepmanager.ui.session.RecordingScreen
 import app.sleepmanager.ui.session.SessionScreen
 import app.sleepmanager.ui.session.SessionViewModel
@@ -47,6 +49,8 @@ import app.sleepmanager.ui.theme.Midnight
 import app.sleepmanager.ui.theme.NightDialog
 import app.sleepmanager.ui.theme.Twilight
 import app.sleepmanager.ui.theme.SleepManagerTheme
+import app.sleepmanager.ui.statistics.StatisticsScreen
+import app.sleepmanager.ui.statistics.StatisticsViewModel
 
 @Composable
 internal fun SleepManagerScreen(
@@ -55,6 +59,7 @@ internal fun SleepManagerScreen(
     calibrationStore: CalibrationStore,
     permissions: ActivityPermissionController,
     appInfo: AppInfoViewModel,
+    statistics: StatisticsViewModel,
     onMoveToBackground: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -69,6 +74,10 @@ internal fun SleepManagerScreen(
     val savedCalibration by calibrationStore.saved.collectAsStateWithLifecycle(initialValue = null)
     var showEnvironment by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showStatistics by rememberSaveable { mutableStateOf(false) }
+    var statisticsHistory by rememberSaveable { mutableStateOf(StatisticsHistory.NONE) }
+    var statisticsIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val statisticsListState = rememberLazyListState()
     var showAppInfo by rememberSaveable { mutableStateOf(false) }
     var showRecording by rememberSaveable { mutableStateOf(state != SessionState.Ready) }
     var preparingRecording by rememberSaveable { mutableStateOf(false) }
@@ -98,6 +107,7 @@ internal fun SleepManagerScreen(
         showHistory -> MainPage.History
         showEnvironment -> MainPage.Environment
         showAppInfo -> MainPage.AppInfo
+        showStatistics -> MainPage.Statistics
         else -> MainPage.Home
     }
     val pageKey = if (page == MainPage.History) selectedRecord else null
@@ -121,7 +131,36 @@ internal fun SleepManagerScreen(
     LaunchedEffect(page, pageKey) { entrance.animateTo(1f, tween(220)) }
     val closeHistory: () -> Unit = {
         if (viewModel.deleteStatus.value != DeleteStatus.Deleting) {
-            if (selectedRecord != null) selectedRecord = null else showHistory = false
+            if (selectedRecord != null && statisticsHistory != StatisticsHistory.DIRECT) {
+                selectedRecord = null
+            } else {
+                selectedRecord = null
+                showHistory = false
+                statisticsHistory = StatisticsHistory.NONE
+                statisticsIds = arrayListOf()
+            }
+        }
+    }
+    fun openStatisticsHistory(ids: List<String>, excluded: Boolean) {
+        if (ids.isNotEmpty()) {
+            statisticsIds = ArrayList(ids)
+            statisticsHistory = when {
+                excluded -> StatisticsHistory.EXCLUDED
+                ids.size == 1 -> StatisticsHistory.DIRECT
+                else -> StatisticsHistory.DAILY
+            }
+            selectedRecord = ids.singleOrNull().takeIf { statisticsHistory == StatisticsHistory.DIRECT }
+            showHistory = true
+        }
+    }
+    val requestPreparation: () -> Unit = {
+        if (permissions.refresh().microphone == PermissionAccess.Granted) {
+            if (savedCalibration != null) {
+                preparingRecording = true
+                showRecording = true
+            } else {
+                showCalibrationRequired = true
+            }
         }
     }
     val closeEnvironment: () -> Unit = {
@@ -132,6 +171,7 @@ internal fun SleepManagerScreen(
     }
     BackHandler(enabled = showEnvironment && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeEnvironment)
     BackHandler(enabled = showHistory && microphoneAccess == PermissionAccess.Granted && !recordingVisible, onBack = closeHistory)
+    BackHandler(enabled = page == MainPage.Statistics) { showStatistics = false }
     BackHandler(enabled = recordingVisible && (microphoneAccess == PermissionAccess.Granted || !state.canStart)) {
         if (state.canStart) {
             if (completedDeleteStatus != DeleteStatus.Deleting) showRecording = false
@@ -184,7 +224,10 @@ internal fun SleepManagerScreen(
                 title = stringResource(R.string.environment_title),
                 icon = R.drawable.ic_tune,
                 confirmLabel = stringResource(R.string.session_confirm),
-                onConfirm = { showCalibrationRequired = false },
+                onConfirm = {
+                    showCalibrationRequired = false
+                    if (showStatistics) showEnvironment = true
+                },
             ) {
                 Text(stringResource(R.string.session_calibration_required_message))
             }
@@ -235,13 +278,37 @@ internal fun SleepManagerScreen(
                     val detail by viewModel.selectedResult.collectAsStateWithLifecycle()
                     val deleteStatus by viewModel.deleteStatus.collectAsStateWithLifecycle()
                     LaunchedEffect(deleteStatus) {
-                        if (deleteStatus == DeleteStatus.Deleted) selectedRecord = null
+                        if (deleteStatus == DeleteStatus.Deleted) closeHistory()
                     }
-                    RecordingHistoryScreen(history, selectedRecord, detail, { selectedRecord = it }, closeHistory,
+                    val filteredHistory = if (history is RecordLoad.Loaded &&
+                        (statisticsHistory == StatisticsHistory.DAILY || statisticsHistory == StatisticsHistory.EXCLUDED)
+                    ) {
+                        val ids = statisticsIds.toSet()
+                        RecordLoad.Loaded((history as RecordLoad.Loaded).value.filter { it.id in ids })
+                    } else history
+                    val listTitle = stringResource(when (statisticsHistory) {
+                        StatisticsHistory.DAILY -> R.string.period_day_records
+                        StatisticsHistory.EXCLUDED -> R.string.period_excluded_list
+                        else -> R.string.history_title
+                    })
+                    RecordingHistoryScreen(filteredHistory, selectedRecord, detail, { selectedRecord = it }, closeHistory,
                         modifier = pageModifier, deleteStatus = deleteStatus,
                         onDelete = viewModel::deleteRecord,
-                        clips = { ClipPanel(it, viewModel.clipPlayback) })
+                        clips = { ClipPanel(it, viewModel.clipPlayback) },
+                        listTitle = listTitle)
                 }
+                MainPage.Statistics -> StatisticsScreen(
+                    statistics, onBack = { showStatistics = false }, onStartRecording = requestPreparation,
+                    onOpenRecords = { openStatisticsHistory(it, excluded = false) },
+                    onOpenExcludedRecords = { openStatisticsHistory(it, excluded = true) },
+                    onOpenHistory = {
+                        statisticsHistory = StatisticsHistory.ALL
+                        statisticsIds = arrayListOf()
+                        selectedRecord = null
+                        showHistory = true
+                    },
+                    modifier = pageModifier, listState = statisticsListState,
+                )
                 MainPage.Environment -> {
                     val environmentState by environment.state.collectAsStateWithLifecycle()
                     EnvironmentScreen(
@@ -268,18 +335,10 @@ internal fun SleepManagerScreen(
                 MainPage.AppInfo -> AppInfoScreen(appInfo, onClose = { showAppInfo = false }, modifier = pageModifier)
                 MainPage.Home -> {
                     SessionScreen(
-                        onStart = {
-                            if (permissions.refresh().microphone == PermissionAccess.Granted) {
-                                if (savedCalibration != null) {
-                                    preparingRecording = true
-                                    showRecording = true
-                                } else {
-                                    showCalibrationRequired = true
-                                }
-                            }
-                        },
+                        onStart = requestPreparation,
                         onEnvironment = { showEnvironment = true },
                         onHistory = { showHistory = true },
+                        onStatistics = { showStatistics = true },
                         onAppInfo = { showAppInfo = true },
                         clipChoice = choice,
                         onClipSettings = viewModel::openClipSettings,
@@ -292,4 +351,5 @@ internal fun SleepManagerScreen(
     }
 }
 
-private enum class MainPage { Permission, Recording, History, Environment, AppInfo, Home }
+private enum class MainPage { Permission, Recording, History, Environment, AppInfo, Statistics, Home }
+private enum class StatisticsHistory { NONE, DIRECT, DAILY, EXCLUDED, ALL }

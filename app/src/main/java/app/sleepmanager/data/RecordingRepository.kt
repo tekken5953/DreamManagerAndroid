@@ -4,6 +4,10 @@ import android.content.Context
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import androidx.room.withTransaction
+import app.sleepmanager.domain.session.StatisticsPeriod
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -75,6 +79,16 @@ internal class RecordingRepository(
     }
 
     fun sessions() = dao.sessions().onStart { recover() }
+    fun statisticsRecords(
+        period: StatisticsPeriod,
+        today: LocalDate,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ) = period.range.epochRange(zone).let { current ->
+        val previous = period.comparisonRange(today).epochRange(zone)
+        dao.statisticsRecords(current.startMs, current.endMs, previous.startMs, previous.endMs)
+            .onStart { recover() }
+            .map { it.toStatisticsRecords() }
+    }
     fun detail(id: String) = dao.detail(id).onStart { recover() }
     fun events(id: String) = dao.events(id)
     fun gaps(id: String) = dao.gaps(id)

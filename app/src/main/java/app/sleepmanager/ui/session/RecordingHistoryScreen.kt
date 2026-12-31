@@ -31,6 +31,7 @@ internal fun RecordingHistoryScreen(
     deleteStatus: DeleteStatus = DeleteStatus.Idle,
     onDelete: (String) -> Unit = {},
     clips: @Composable (SessionResult) -> Unit = {},
+    listTitle: String = stringResource(R.string.history_title),
 ) {
     var confirmDelete by rememberSaveable(selectedId) { mutableStateOf(false) }
     if (confirmDelete && selectedId != null) {
@@ -50,7 +51,7 @@ internal fun RecordingHistoryScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
             }
         } else {
-            NightHeading(stringResource(R.string.history_title), R.drawable.ic_history,
+            NightHeading(listTitle, R.drawable.ic_history,
                 onBack = onBack, backEnabled = deleteStatus != DeleteStatus.Deleting)
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),

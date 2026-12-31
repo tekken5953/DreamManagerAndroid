@@ -59,12 +59,10 @@ internal data class RecordingStatistics(
             window: RecordingWindow? = null,
         ): RecordingStatistics {
             val sortedGaps = validSpans(gaps)
-            val elapsed = window?.elapsedMs?.takeIf { it > 0 } ?: (validMs + unionDuration(sortedGaps))
+            val elapsed = elapsedTime(validMs, window?.elapsedMs, sortedGaps)
             val limit = elapsed.takeIf { window != null && it > 0 } ?: Long.MAX_VALUE
-            fun eventsInSession(events: List<TimeSpan>) =
-                validSpans(events.filter { it.startMs in 0 until limit })
-            val spans = eventsInSession(snoring)
-            val speechSpans = sleepTalking?.let(::eventsInSession)
+            val spans = eventsInSession(snoring, limit)
+            val speechSpans = sleepTalking?.let { eventsInSession(it, limit) }
             return RecordingStatistics(
                 validMs = validMs,
                 snoring = summarize(validMs, spans, sortedGaps),
@@ -106,6 +104,15 @@ internal data class RecordingStatistics(
             }
         }
 
+        private fun elapsedTime(validMs: Long, elapsedMs: Long?, sortedGaps: List<TimeSpan>) =
+            elapsedMs?.takeIf { it > 0 } ?: (validMs + unionDuration(sortedGaps))
+
+        fun eventLimit(session: StatisticsSession) =
+            elapsedTime(session.validMs, session.elapsedMs, validSpans(session.gaps))
+
+        fun eventsInSession(events: List<TimeSpan>, limit: Long) =
+            validSpans(events.filter { it.startMs in 0 until limit })
+
         private fun validSpans(events: List<TimeSpan>) =
             events.filter { it.endMs > it.startMs }.distinct().sortedBy { it.startMs }
 
@@ -127,7 +134,8 @@ internal data class RecordingStatistics(
             )
         }
 
-        private fun unionDuration(spans: List<TimeSpan>, fromMs: Long = 0, untilMs: Long = Long.MAX_VALUE): Long {
+        // 시작 시각순으로 정렬된 유효 구간을 받는다.
+        fun unionDuration(spans: List<TimeSpan>, fromMs: Long = 0, untilMs: Long = Long.MAX_VALUE): Long {
             // 이미 계산한 구간과 겹치는 시간을 제외해 누적 지속 시간의 중복 합산을 방지한다.
             var duration = 0L
             var end = fromMs

@@ -737,3 +737,49 @@ P90 −40dBFS, 기존 후보 추출 경로에서 새 구간과 겹치는 예측�
 ### GIT-08 CI 실패 수정 develop 반영 · 2026-12-30
 
 - CI-FIX 계측 테스트 2개 및 진행 기록을 develop에 반영한다. 기존 로컬 IDE 설정은 커밋 대상에서 제외한다. main 대상 PR CI에서 기기 테스트를 재검증한다.
+
+### PLAN-19-01 주간·월간 통계 개발 기획 · 2026-12-31
+
+- [통계 기획안](./STATISTICS_PLAN.md)에 주간·월간 시안, 날짜 선택 시 기간 누적 시간 유지, 세션별 1시간 기준, 비교·제외·이전 기록 처리와 검증 예시를 정리했다. 개발 및 검증 작업 8개를 미착수로 등록했다.
+- 기존 Room·통계·화면 이동 경로와 대조하고 표 5개, 진행표 작업 ID 9개 및 문서 링크를 확인했다. 문서 검토 완료. 빌드·단위 테스트·기기 검증은 구현 단계에서 진행한다.
+
+### DOMAIN-19-02 통계 기간 및 대상 선정 · 2026-12-31
+
+- STATISTICS_PLAN.md 기준 주·월 기간, 진행 중 동일 요일·일자까지의 비교 기간, 현지 자정 조회 범위와 시작일 귀속, 완료 세션별 유효 1시간 기준 및 날짜 상태를 구현했다. 저장 상태는 후속 데이터 연결 시 COMPLETED 여부로 전달하며 짧은 완료 기록과 기타 제외 기록을 각각 유지한다.
+- StatisticsPeriodTest 5건 통과. 연말·윤년·월말·전월 말일 제한·현지 자정·서머타임·59분 59.9초·60분·다중 세션·제외 상태 검증. 기본 Gradle 캐시 잠금 경로 오류는 사용자 Gradle 캐시를 지정해 해결했다. Kotlin copy 가시성 경고 수정 후 재검증 통과. `:app:testDebugUnitTest --tests 'app.sleepmanager.domain.session.StatisticsPeriodTest' --offline --no-daemon --max-workers=2` 실행. 전체 CI는 main 대상 PR에서 검증 대기.
+
+### DOMAIN-19-03 일별·기간별 통계 및 증감 · 2026-12-31
+
+- [통계 기획안](./STATISTICS_PLAN.md)에 따라 세션·유형별 중복 제거와 구간 합집합을 적용하고 일별·기간별 합계, 유효 시간 기준 비율·시간당 횟수 및 이전 기간 대비 증감을 계산했다. 잠꼬대는 음성 분석을 켰거나 음성 이벤트가 있는 세션만 집계한다. 경과 시간이 없는 이전 기록은 유효 시간과 누락 구간 합집합으로 종료 경계를 복원한다.
+- 로컬 `:app:testDebugUnitTest`에서 PeriodStatisticsTest 8건, StatisticsPeriodTest 5건, RecordingStatisticsTest 12건, SessionResultTest 8건 모두 통과. 기획 예시 8시간·20건·누적 18분·시간당 2.5건·3.75%, 0건과 분석 미확인, 연도 경계의 월간 증감을 확인했다. 전체 CI는 main 대상 PR에서 검증 대기.
+
+### DATA-19-04 통계용 기간 조회 · 2026-12-31
+
+- STATISTICS_PLAN.md 기준 현재·비교 기간의 현지 자정 경계를 적용한 Room 트랜잭션 Flow를 추가했다. 세션·이벤트·누락 구간 변경을 함께 관찰하고 도메인 집계 입력으로 변환한다. 기존 DB 스키마 사용.
+- StatisticsRecordsTest 1건, PeriodStatisticsTest 8건, StatisticsPeriodTest 5건 통과. `:app:assembleDebug :app:assembleDebugAndroidTest` 통과. API 34 에뮬레이터 StatisticsRepositoryTest 1건 통과(빈 기간, 기간 경계, 이벤트 0건, 이전 기록, 삭제 후 재조회). 전체 CI는 main 대상 PR에서 검증 대기.
+
+### VM-19-05 통계 화면 상태 관리 · 2026-12-31
+
+- [통계 기획안](./STATISTICS_PLAN.md)에 따라 StatisticsViewModel에서 조회와 백그라운드 집계를 연결했다. StateFlow로 기간·지표·선택일과 조회 결과를 제공하며 SavedStateHandle로 선택 상태를 복원한다. 자정에 현재 주·월은 오늘을 따라가고 과거 기간은 유지한다.
+- 로컬 `:app:testDebugUnitTest`에서 StatisticsViewModelTest 9건, StatisticsPeriodTest 5건, PeriodStatisticsTest 8건, StatisticsRecordsTest 1건 통과. 빠른 전환과 취소, 재시도, 삭제·빈 상태, 복원, 자정과 재구독 시 시간대 변경을 확인했다. 전체 CI는 main 대상 PR에서 검증 대기.
+
+### UI-19-06 통계 화면 및 안내 · 2026-12-31
+
+- STATISTICS_PLAN.md와 사용자 제공 v2.html(월간), stitch_ui_2.zip의 화면 4개를 대조해 Compose 상단 탐색, 네 카드, 선택 날짜 카드, 중립 증감, 범례, 빈 상태 및 집계 안내를 구현했다. 기존 다크 테마를 적용하고 큰 글꼴에서 요약 열을 세로로 배치한다.
+- 주간·월간·빈 화면·짧은 기록·이전 기록·큰 글꼴 Preview 6개를 추가하고 `:app:compileDebugKotlin --offline --no-daemon --max-workers=2` 통과. 시안과 코드 구조 대조 완료. 실제 Preview 렌더링 및 기기 화면 대조는 미실행이며 그래프와 화면 이동 연결은 UI-19-07, NAV-19-08에서 진행한다.
+
+### UI-19-07 주간·월간 그래프 및 날짜 선택 · 2026-12-31
+
+- STATISTICS_PLAN.md와 제공 시안에 맞춰 네 그래프의 공통 축·날짜 위치, 단위별 최대 눈금, 결측 상태·0건·미래 날짜, 코골이 지표 전환을 구현했다. 탭과 가로 드래그로 선택하고 드래그 중에는 강조와 일별 값만 갱신한다. 접근성 날짜 이동 및 취소, 선택 카드 추가·해제 시 목록 위치 유지도 적용했다.
+- 로컬 `:app:testDebugUnitTest`에서 StatisticsGraphTest 4건, StatisticsViewModelTest 9건 모두 통과. 기기 테스트의 CustomActions 호출 컴파일 오류는 SemanticsActions 속성을 직접 조회하도록 수정해 해결했다. `:app:assembleDebug :app:assembleDebugAndroidTest` 통과. API 34 에뮬레이터 StatisticsGraphInteractionTest 3건 통과(탭·드래그·취소·접근성, 세로 스크롤, 전체 화면 위치·기간 합계 유지). 전체 CI 및 시안과 실제 화면의 시각적 대조는 후속 통합 검증에서 진행한다.
+
+### NAV-19-08 통계 진입 및 기록 연동 · 2026-12-31
+
+- STATISTICS_PLAN.md 기준 홈의 녹음 기록 아래 통계 버튼을 추가하고 Activity 범위 StatisticsViewModel을 연결했다. 유효 단건은 기존 상세, 복수는 선택일 목록, 짧은 세션은 제외 목록으로 이동한다. 목록·상세 뒤로 가기와 삭제 후 복귀, 보정 확인 및 수면 녹음 준비 진입을 연결했으며 재조회 동안 통계 스크롤 상태를 유지한다.
+- 로컬 `:app:testDebugUnitTest`에서 StatisticsViewModelTest 9건, StatisticsGraphTest 4건, RecordingStartTest 3건, SessionResultTest 8건 통과. `:app:assembleDebug :app:assembleDebugAndroidTest` 통과. API 34 에뮬레이터 StatisticsNavigationTest 2건, RecordingHistoryScreenTest 1건, StatisticsGraphInteractionTest 3건, RecordingStartIntegrationTest 1건 통과. 전체 CI와 시안별 실제 화면 대조는 REVIEW-19-09에서 검증 대기.
+
+### REVIEW-19-09 주간·월간 통계 통합 검증 · 2026-12-31
+
+- 제공된 v2.html 및 stitch_ui_2.zip 화면 4종과 API 34의 주간·월간·선택·빈 화면·짧은 기록·320dp/글꼴 1.8배 렌더링을 대조했다. 좁은 화면의 기간 탐색 줄바꿈, 요약 및 누적 시간 문구, 그래프 안내 공간과 범례를 수정했다. 최종 캡처 12개는 빌드 폴더에 보관했다.
+- 로컬 `:app:assembleDebug :app:assembleDebugAndroidTest` 통과. StatisticsReviewTest 4건, StatisticsNavigationTest 2건, StatisticsGraphInteractionTest 3건 모두 통과. 실제 가로·세로 회전 후 선택일과 기록 이동 복원도 재검증 통과. 테스트의 Offset import 누락은 추가 후 해결했다. 에뮬레이터 종료. main 대상 PR Android CI 검증 대기.
+- PR #5 Android CI [첫 실행 52959738522](https://github.com/tekken5953/DreamManagerAndroid/actions/runs/52959738522)는 전체 단위 테스트·APK 빌드 통과 후 기존 PcmCaptureTest에서 OS의 마이크 입력 차단 오류로 실패했다. 테스트가 전경 Activity 없이 마이크를 열던 조건을 MainActivity 전경 상태로 수정했다. 프레임 크기·dBFS·동일 객체 재수집 검증과 제품 코드의 입력 차단 검사는 유지했다. `:app:compileDebugAndroidTestKotlin` 통과, PR CI 재검증 예정.
